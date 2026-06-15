@@ -14,7 +14,7 @@ export default function ArticleView({ news, isOpen, onClose }) {
         </button>
 
         {/* Modal Header Section matching the card's pastel theme */}
-        <div style={{ padding: '2.5rem 2.5rem 1.5rem 2.5rem', backgroundColor: bgColor, color: textColor }}>
+        <div className="article-hero" style={{ backgroundColor: bgColor, color: textColor }}>
           {/* Top Row: Joined Emoji & Category tag + Stickers */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
             <span 
@@ -59,17 +59,7 @@ export default function ArticleView({ news, isOpen, onClose }) {
           </div>
 
           {/* Photo of the note (La foto debajo de los iconos/stickers) */}
-          <div 
-            style={{ 
-              width: '100%', 
-              height: '300px', 
-              borderRadius: '20px', 
-              overflow: 'hidden', 
-              boxShadow: 'var(--shadow-md)', 
-              marginBottom: '1.5rem',
-              border: '1px solid rgba(0, 0, 0, 0.05)'
-            }}
-          >
+          <div className="article-image-container">
             <img 
               src={image || 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?q=80&w=600&auto=format&fit=crop'} 
               alt={title} 
@@ -78,32 +68,10 @@ export default function ArticleView({ news, isOpen, onClose }) {
           </div>
 
           {/* Title (Debajo de la foto) */}
-          <h1 
-            style={{ 
-              fontSize: '2.1rem', 
-              lineHeight: '1.2', 
-              marginBottom: '0.75rem',
-              fontFamily: 'var(--font-display)',
-              fontWeight: '800'
-            }}
-          >
-            {title}
-          </h1>
+          <h1 className="article-title">{title}</h1>
 
           {/* Description (Debajo del título y visible solo al clickear) */}
-          <p 
-            style={{ 
-              fontSize: '1.15rem', 
-              lineHeight: '1.45', 
-              fontWeight: '500', 
-              opacity: 0.9, 
-              marginBottom: '0.25rem',
-              fontFamily: 'var(--font-body)',
-              fontStyle: 'italic'
-            }}
-          >
-            {subtitle}
-          </p>
+          <p className="article-subtitle">{subtitle}</p>
         </div>
 
         {/* Details & Full Body Content */}

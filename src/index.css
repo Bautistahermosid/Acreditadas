@@ -723,12 +723,21 @@ select.form-control {
 .modal-close-btn:hover { transform: rotate(90deg); border-color: var(--amber); }
 
 .article-hero {
-  padding: 3.5rem 2.5rem 2rem;
+  padding: 2.5rem 2.5rem 1.5rem;
   border-bottom: 2px dashed var(--amber);
 }
-.article-meta { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
-.article-title { font-size: 2.2rem; line-height: 1.15; margin-bottom: 0.9rem; font-family: var(--font-serif); }
-.article-subtitle { font-size: 1.08rem; line-height: 1.5; font-style: italic; opacity: 0.88; font-family: var(--font-serif); }
+.article-image-container {
+  width: 100%;
+  height: 300px;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 8px 16px rgba(0,0,0,0.06);
+  margin-bottom: 1.5rem;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+.article-meta { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.article-title { font-size: 2.1rem; line-height: 1.2; margin-bottom: 0.75rem; font-family: var(--font-serif); font-weight: 800; }
+.article-subtitle { font-size: 1.15rem; line-height: 1.45; font-style: italic; opacity: 0.9; font-family: var(--font-serif); font-weight: 500; }
 .article-body-container { padding: 2.5rem; flex-grow: 1; }
 .article-details {
   display: flex; justify-content: space-between; align-items: center;
@@ -833,4 +842,134 @@ select.form-control {
 canvas#confetti-canvas {
   position: fixed; inset: 0;
   pointer-events: none; z-index: 1000;
+}
+
+/* ── Mobile & Responsive Tweaks (under 768px) ── */
+@media (max-width: 768px) {
+  /* Page container structure */
+  .page-container {
+    margin: 0.5rem;
+    padding: 1.25rem 1rem 2.5rem;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  }
+
+  /* Fixed Header responsive behavior */
+  .header-wrapper {
+    padding: 0.75rem 1rem;
+  }
+  .header-container {
+    gap: 0.75rem;
+  }
+  .logo-container {
+    font-size: 1.4rem;
+  }
+  .search-capsule {
+    max-width: 100%;
+    order: 3; /* Push search to next line if it wraps */
+  }
+
+  /* Adjust hero height and video overflow */
+  .video-hero {
+    height: 60vh; /* Shorter hero on mobile so user sees the news below faster */
+  }
+
+  /* Featured collage (Portada) */
+  .featured-collage {
+    flex-direction: column;
+    padding: 1rem;
+    border-width: 4px;
+    gap: 1.2rem;
+  }
+  .featured-text h2 {
+    font-size: 1.8rem;
+  }
+  .featured-img {
+    height: 180px;
+    min-height: auto;
+    width: 100%;
+  }
+  .tape {
+    display: none; /* remove floating tape on small mobile to avoid layout overlap */
+  }
+
+  /* Quiénes somos grid spacing */
+  .team-card {
+    padding: 1.25rem !important;
+  }
+
+  /* Drawer / Area de redacción */
+  .drawer-content {
+    max-width: 100%;
+  }
+
+  /* Modals responsive spacing */
+  .modal-backdrop {
+    padding: 0.5rem;
+  }
+  .modal-content {
+    max-height: 95vh;
+  }
+  .article-body-container {
+    padding: 1.25rem !important;
+  }
+  .article-hero {
+    padding: 1.5rem 1.25rem 1rem !important;
+  }
+  .article-image-container {
+    height: 200px;
+    border-radius: 10px;
+  }
+  .article-title {
+    font-size: 1.6rem;
+  }
+  .article-subtitle {
+    font-size: 1rem;
+  }
+}
+
+/* ── Extreme Small Devices (under 480px) ── */
+@media (max-width: 480px) {
+  .logo-container span {
+    display: none; /* Hide 'Acreditadas' text next to logo to fit search and session button on single line */
+  }
+  .logo-container {
+    margin-right: auto;
+  }
+  .header-container {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+  .search-capsule {
+    order: unset;
+    max-width: 130px;
+    padding: 0.35rem 0.65rem;
+  }
+  .search-capsule input::placeholder {
+    color: transparent; /* hide placeholder to fit input */
+  }
+
+  .video-hero {
+    height: 50vh;
+  }
+
+  .section-heading {
+    font-size: 1.8rem;
+  }
+
+  .news-card {
+    padding: 1rem;
+  }
+  .card-title {
+    font-size: 1.15rem !important;
+  }
+  .card-image-container {
+    height: 160px !important;
+  }
+
+  /* Quiénes somos link alignment */
+  .team-ig-link {
+    width: 32px;
+    height: 32px;
+  }
 }
