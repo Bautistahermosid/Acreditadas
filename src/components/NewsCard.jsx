@@ -1,14 +1,28 @@
 import React, { useEffect, useRef } from 'react';
 import { Eye } from 'lucide-react';
 
-export default function NewsCard({ news, onClick }) {
+function parseGridSpan(gridSpan) {
+  if (!gridSpan) return { cols: 1, rows: 1 };
+  if (gridSpan === 'wide') return { cols: 2, rows: 2 };
+  if (gridSpan === 'tall') return { cols: 1, rows: 2 };
+  if (gridSpan === 'normal') return { cols: 1, rows: 1 };
+  
+  const match = gridSpan.match(/^(\d+)x(\d+)$/);
+  if (match) {
+    return { cols: parseInt(match[1], 10), rows: parseInt(match[2], 10) };
+  }
+  return { cols: 1, rows: 1 };
+}
+
+export default function NewsCard({ news, onClick, session, onResizeStart }) {
   const {
-    title, category, author, date, bgColor, textColor,
+    id, title, category, author, date, bgColor, textColor,
     emoji, image, stickers = [], gridSpan, reads = 0,
   } = news;
 
+  const { cols, rows } = parseGridSpan(gridSpan);
   const spanClass = gridSpan === 'wide' ? 'grid-span-wide' : gridSpan === 'tall' ? 'grid-span-tall' : '';
-  const imageHeight = gridSpan === 'wide' ? '240px' : '195px';
+  const imageHeight = rows === 1 ? '105px' : rows === 2 ? '250px' : rows === 3 ? '440px' : '620px';
 
   // Random slight rotation — the collage artisanal feel
   const cardRef = useRef(null);
@@ -26,11 +40,14 @@ export default function NewsCard({ news, onClick }) {
     <article
       ref={cardRef}
       className={`news-card ${spanClass}`}
+      data-id={id}
       style={{
         backgroundColor: bgColor || 'var(--paper)',
         color: textColor || 'var(--ink)',
         display: 'flex',
         flexDirection: 'column',
+        '--grid-cols': cols,
+        '--grid-rows': rows,
       }}
       onClick={() => onClick(news)}
     >
@@ -92,7 +109,7 @@ export default function NewsCard({ news, onClick }) {
           className="card-title"
           style={{
             color: 'inherit',
-            fontSize: gridSpan === 'wide' ? '1.55rem' : '1.22rem',
+            fontSize: cols >= 2 ? '1.55rem' : '1.22rem',
           }}
         >
           {title}
@@ -112,6 +129,27 @@ export default function NewsCard({ news, onClick }) {
           <span>{date}</span>
         </div>
       </div>
+
+      {session && onResizeStart && (
+        <div
+          className="card-resize-handle"
+          onMouseDown={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            onResizeStart(e, id);
+          }}
+          onTouchStart={(e) => {
+            e.stopPropagation();
+            onResizeStart(e, id);
+          }}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <line x1="6" y1="21" x2="21" y2="6" />
+            <line x1="12" y1="21" x2="21" y2="12" />
+          </svg>
+        </div>
+      )}
     </article>
   );
 }
+

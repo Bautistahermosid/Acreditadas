@@ -246,9 +246,22 @@ h1,h2,h3,h4,h5,h6 { font-family: var(--font-serif); font-weight: 700; }
 }
 
 @media (min-width: 768px) {
-  .bento-grid { grid-template-columns: repeat(3, 1fr); }
-  .grid-span-wide { grid-column: span 2; grid-row: span 2; }
-  .grid-span-tall  { grid-row: span 2; }
+  .bento-grid { 
+    grid-template-columns: repeat(3, 1fr); 
+    grid-auto-rows: 230px;
+  }
+  .news-card {
+    grid-column: span var(--grid-cols, 1);
+    grid-row: span var(--grid-rows, 1);
+  }
+  .grid-span-wide { 
+    --grid-cols: 2; 
+    --grid-rows: 2; 
+  }
+  .grid-span-tall  { 
+    --grid-cols: 1;
+    --grid-rows: 2; 
+  }
 }
 
 .news-card {
@@ -261,7 +274,52 @@ h1,h2,h3,h4,h5,h6 { font-family: var(--font-serif); font-weight: 700; }
   transition: var(--transition);
   box-shadow: var(--shadow-card);
   /* random rotation added via JS */
+  display: flex;
+  flex-direction: column;
 }
+
+/* Card Resize Handle */
+.card-resize-handle {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: se-resize;
+  color: var(--ink-muted);
+  opacity: 0.4;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 10;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.news-card:hover .card-resize-handle {
+  opacity: 0.85;
+}
+
+.card-resize-handle:hover {
+  transform: scale(1.1);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.news-card.resizing {
+  transition: none !important;
+  z-index: 50 !important;
+  box-shadow: 14px 14px 0 rgba(0,0,0,0.1) !important;
+  user-select: none;
+}
+
+@media (max-width: 767px) {
+  .card-resize-handle {
+    display: none !important;
+  }
+}
+
 
 /* Folded corner effect */
 .news-card::before {

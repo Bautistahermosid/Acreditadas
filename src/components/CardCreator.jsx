@@ -36,7 +36,7 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
   const [colorIndex,     setColorIndex]    = useState(0);
   const [selectedEmoji,  setSelectedEmoji] = useState('⚽');
   const [activeStickers, setActiveStickers]= useState([]);
-  const [gridSpan,       setGridSpan]      = useState('wide');
+  const [gridSpan,       setGridSpan]      = useState('normal');
   const [imageUrl,       setImageUrl]      = useState(presetImages[0].url);
   const [imageMode,      setImageMode]     = useState('preset'); // 'preset' | 'url' | 'file'
 
@@ -54,7 +54,7 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
       setTitle(''); setSubtitle(''); setCategory('Fútbol');
       setContent('');
       setColorIndex(0); setSelectedEmoji('⚽');
-      setActiveStickers([]); setGridSpan('wide');
+      setActiveStickers([]); setGridSpan('normal');
       setImageUrl(presetImages[0].url); setImageMode('preset');
       setCustomStickerInput('');
     }
@@ -361,10 +361,16 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
                 <div className="form-group">
                   <label>Tamaño en el mosaico</label>
                   <select className="form-control" value={gridSpan} onChange={e => setGridSpan(e.target.value)}>
+                    <option value="normal">Normal (1×1)</option>
                     <option value="wide">Principal — Grande (2×2)</option>
                     <option value="tall">Destacado Vertical (1×2)</option>
+                    <option value="2x1">Ancho (2×1)</option>
                   </select>
+                  <p style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', marginTop: '0.45rem', lineHeight: 1.4, fontFamily: 'var(--font-sans)' }}>
+                    💡 <em>Tip: Podés redimensionar tus notas libremente arrastrando la esquina inferior derecha directamente en la grilla principal.</em>
+                  </p>
                 </div>
+
 
                 {/* Contenido */}
                 <div className="form-group">

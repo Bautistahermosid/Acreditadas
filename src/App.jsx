@@ -218,6 +218,26 @@ export default function App() {
     }
   };
 
+  const handleCardResize = async (id, newGridSpan) => {
+    // Optimistic update
+    const updated = newsList.map(item =>
+      item.id === id ? { ...item, gridSpan: newGridSpan } : item
+    );
+    setNewsList(updated);
+    
+    // Save to database
+    const { error } = await supabase
+      .from('news')
+      .update({ gridSpan: newGridSpan })
+      .eq('id', id);
+      
+    if (error) {
+      console.error('Error updating gridSpan in Supabase:', error);
+      alert('Error de conexión al cambiar el tamaño. Los cambios podrían no persistir.');
+    }
+  };
+
+
   const handleCardClick = async news => {
     const newReads = (news.reads || 0) + 1;
     
@@ -319,6 +339,8 @@ export default function App() {
               newsList={filteredNews}
               onCardClick={handleCardClick}
               onResetClick={() => { setSelectedCategory('Todos'); setSearchTerm(''); }}
+              session={session}
+              onCardResize={handleCardResize}
             />
           </Reveal>
 
