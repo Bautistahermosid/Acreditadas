@@ -755,54 +755,56 @@ select.form-control {
   display: flex; justify-content: center; align-items: center;
   padding: 1.5rem;
   opacity: 0; visibility: hidden;
-  transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
+  transition: all 0.5s cubic-bezier(0.16,1,0.3,1);
   perspective: 1500px; /* Enable 3D space */
 }
 .modal-backdrop.open { opacity: 1; visibility: visible; }
 .modal-content {
   width: 100%; max-width: 800px; max-height: 90vh;
-  border-radius: 6px;
   background: var(--paper);
-  box-shadow: 0 24px 60px rgba(0,0,0,0.2);
   overflow-y: auto;
   transform-style: preserve-3d;
-  transform: rotateX(-50deg) rotateY(10deg) scale(0.65) translateY(-80px);
-  transform-origin: center top;
-  transition: transform 0.6s cubic-bezier(0.25, 1, 0.25, 1), box-shadow 0.6s ease;
+  /* Initial Crumpled Paper Ball State: Tiny, highly rotated, organic circular shape */
+  transform: scale(0.02) rotate(360deg) rotateX(-75deg) rotateY(45deg);
+  transform-origin: center center;
+  clip-path: polygon(35% 15%, 65% 10%, 85% 35%, 90% 65%, 65% 85%, 35% 90%, 10% 65%, 15% 35%);
+  border-radius: 40% 50% 45% 55% / 50% 45% 55% 50%;
+  box-shadow: 0 0 0 rgba(0,0,0,0);
+  transition: 
+    transform 0.85s cubic-bezier(0.25, 1, 0.3, 1), 
+    clip-path 0.85s cubic-bezier(0.25, 1, 0.3, 1), 
+    border-radius 0.85s ease, 
+    box-shadow 0.85s ease;
   position: relative; display: flex; flex-direction: column;
   border: 1.5px solid var(--cream-border);
 }
 .modal-backdrop.open .modal-content { 
-  transform: rotateX(0deg) rotateY(0deg) scale(1) translateY(0); 
+  /* Open state: fully expanded, flat, rectangular */
+  transform: scale(1) rotate(0deg) rotateX(0deg) rotateY(0deg); 
+  clip-path: polygon(0% 0%, 50% 0%, 100% 0%, 100% 50%, 100% 100%, 50% 100%, 0% 100%, 0% 50%);
+  border-radius: 6px;
   box-shadow: 0 35px 80px rgba(28, 27, 25, 0.35);
 }
 
-/* Crease overlay to simulate paper folds */
+/* Crease overlay to simulate paper folds and crumpling */
 .paper-crease-overlay {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 99;
   background: 
-    /* Horizontal fold crease */
-    linear-gradient(to bottom, 
-      rgba(0, 0, 0, 0) 49%, 
-      rgba(0, 0, 0, 0.08) 49.8%, 
-      rgba(255, 255, 255, 0.2) 50%, 
-      rgba(0, 0, 0, 0.08) 50.2%, 
-      rgba(0, 0, 0, 0) 51%
-    ),
-    /* Diagonal fold crease */
-    linear-gradient(135deg, 
-      rgba(0, 0, 0, 0) 49.5%, 
-      rgba(0, 0, 0, 0.04) 49.9%, 
-      rgba(255, 255, 255, 0.1) 50%, 
-      rgba(0, 0, 0, 0.04) 50.1%, 
-      rgba(0, 0, 0, 0) 50.5%
-    );
+    /* High contrast crumpled shading (shadows and highlights) */
+    radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4) 0%, rgba(0,0,0,0) 60%),
+    radial-gradient(circle at 70% 60%, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0) 50%),
+    radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 30%, rgba(0,0,0,0.2) 70%),
+    /* Folds and creases */
+    linear-gradient(60deg, rgba(0,0,0,0.12) 48%, rgba(255,255,255,0.35) 50%, rgba(0,0,0,0.12) 52%),
+    linear-gradient(-30deg, rgba(0,0,0,0.12) 48%, rgba(255,255,255,0.35) 50%, rgba(0,0,0,0.12) 52%),
+    linear-gradient(120deg, rgba(0,0,0,0.08) 49%, rgba(255,255,255,0.25) 50%, rgba(0,0,0,0.08) 51%);
   mix-blend-mode: multiply;
   opacity: 1;
-  transition: opacity 0.5s ease-out;
+  filter: contrast(1.5) brightness(0.9);
+  transition: opacity 0.75s ease-out;
 }
 
 /* When the modal opens, the creases flatten and fade away */

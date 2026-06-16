@@ -12,7 +12,7 @@ export default function ArticleView({ news, onClose }) {
       return () => clearTimeout(timer);
     } else {
       setIsOpen(false);
-      const timer = setTimeout(() => setActiveNews(null), 500);
+      const timer = setTimeout(() => setActiveNews(null), 850);
       return () => clearTimeout(timer);
     }
   }, [news]);
