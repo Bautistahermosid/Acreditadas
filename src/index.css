@@ -1048,3 +1048,78 @@ canvas#confetti-canvas {
     height: 32px;
   }
 }
+
+/* ── Date Navigator ── */
+.date-navigator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  margin: 1.5rem 0 0.5rem;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  flex-wrap: wrap;
+}
+
+.date-nav-btn {
+  background: var(--paper);
+  border: 1.5px solid var(--cream-border);
+  color: var(--ink);
+  border-radius: 4px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.06);
+  transition: all 0.15s;
+}
+
+.date-nav-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 3px 3px 0 rgba(0,0,0,0.15);
+  background: var(--kraft-light);
+}
+
+.date-nav-btn:active {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0 rgba(0,0,0,0.05);
+}
+
+.date-nav-label {
+  background: #fef8ef;
+  border: 1.5px solid var(--cream-border);
+  padding: 0.45rem 1.25rem;
+  border-radius: 3px;
+  box-shadow: inset 1px 1px 3px rgba(0,0,0,0.02);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.date-nav-clear {
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.25rem 0.65rem;
+  background: #FEE2E2;
+  border: 1.5px solid #FECACA;
+  color: #991B1B;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.date-nav-clear:hover {
+  background: #DC2626;
+  border-color: #DC2626;
+  color: #fff;
+}
+

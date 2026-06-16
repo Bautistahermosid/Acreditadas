@@ -79,6 +79,7 @@ export default function App() {
   const [isAuthOpen,   setIsAuthOpen]           = useState(false);
   const [isAdminOpen,  setIsAdminOpen]          = useState(false);
   const [session,      setSession]              = useState(null);
+  const [filterDate,   setFilterDate]           = useState(null);
 
   const categories = ['Todos', 'Fútbol', 'Básquet', 'Tenis', 'Fórmula 1', 'Rugby', 'Hockey', 'Futsal'];
 
@@ -135,7 +136,21 @@ export default function App() {
       item.subtitle.toLowerCase().includes(q) ||
       item.author.toLowerCase().includes(q) ||
       item.content.toLowerCase().includes(q);
-    return matchCat && matchSearch;
+      
+    let matchDate = true;
+    if (filterDate) {
+      // Determine date from created_at or extract timestamp from ID
+      const dateVal = item.created_at 
+        ? new Date(item.created_at) 
+        : (item.id.startsWith('news-') && !isNaN(item.id.replace('news-', '')) 
+            ? new Date(parseInt(item.id.replace('news-', ''), 10)) 
+            : new Date());
+      matchDate = dateVal.getFullYear() === filterDate.getFullYear() &&
+                  dateVal.getMonth() === filterDate.getMonth() &&
+                  dateVal.getDate() === filterDate.getDate();
+    }
+    
+    return matchCat && matchSearch && matchDate;
   });
 
   const handlePublish = async newNote => {
@@ -157,6 +172,48 @@ export default function App() {
       console.error('Error saving news to Supabase:', error);
       alert('Error de conexión al publicar. Los cambios podrían no persistir.');
     }
+  };
+
+  const handleUpdateNews = async updatedNote => {
+    // Optimistic update
+    const updated = newsList.map(item =>
+      item.id === updatedNote.id ? updatedNote : item
+    );
+    setNewsList(updated);
+    
+    const { error } = await supabase
+      .from('news')
+      .update(updatedNote)
+      .eq('id', updatedNote.id);
+      
+    if (error) {
+      console.error('Error updating news in Supabase:', error);
+      alert('Error de conexión al actualizar la nota. Los cambios podrían no persistir.');
+    }
+  };
+
+  const formatSpanishDate = (date) => {
+    if (!date) return '';
+    const str = date.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+    return str.charAt(0).toUpperCase() + str.slice(1);
+  };
+
+  const handlePrevDay = () => {
+    const current = filterDate || new Date();
+    const prev = new Date(current);
+    prev.setDate(current.getDate() - 1);
+    setFilterDate(prev);
+  };
+
+  const handleNextDay = () => {
+    const current = filterDate || new Date();
+    const next = new Date(current);
+    next.setDate(current.getDate() + 1);
+    setFilterDate(next);
+  };
+
+  const handleClearDateFilter = () => {
+    setFilterDate(null);
   };
 
   const handleDeleteNews = async (id) => {
@@ -258,7 +315,7 @@ export default function App() {
   };
 
   // Featured: marked as featured, or first "wide" card, or first news item
-  const featuredNews = newsList.find(n => n.isFeatured) || newsList.find(n => n.gridSpan === 'wide') || newsList[0];
+  const featuredNews = filteredNews.find(n => n.isFeatured) || filteredNews.find(n => n.gridSpan === 'wide') || filteredNews[0];
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -317,6 +374,28 @@ export default function App() {
               </div>
             </Reveal>
           )}
+
+          {/* Date Navigator */}
+          <Reveal>
+            <div className="date-navigator">
+              <button className="date-nav-btn" onClick={handlePrevDay} title="Día anterior">
+                ◀
+              </button>
+              <div className="date-nav-label" style={{ cursor: filterDate ? 'default' : 'pointer' }} onClick={() => !filterDate && setFilterDate(new Date())}>
+                <span>
+                  {filterDate ? formatSpanishDate(filterDate) : `Todas las fechas (Hoy: ${formatSpanishDate(new Date())})`}
+                </span>
+                {filterDate && (
+                  <button className="date-nav-clear" onClick={(e) => { e.stopPropagation(); handleClearDateFilter(); }} title="Mostrar todas las fechas">
+                    ✕ Ver todas
+                  </button>
+                )}
+              </div>
+              <button className="date-nav-btn" onClick={handleNextDay} title="Día siguiente">
+                ▶
+              </button>
+            </div>
+          </Reveal>
 
           {/* Category Nav */}
           <Reveal>
@@ -500,6 +579,7 @@ export default function App() {
         isOpen={isCreatorOpen}
         onClose={() => setIsCreatorOpen(false)}
         onPublish={handlePublish}
+        onUpdateNews={handleUpdateNews}
         newsList={newsList}
         onDeleteNews={handleDeleteNews}
         onReorderNews={handleReorderNews}

@@ -25,8 +25,9 @@ function Tab({ label, icon, active, onClick }) {
   );
 }
 
-export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDeleteNews, onReorderNews, onSetFeatured, session }) {
+export default function CardCreator({ isOpen, onClose, onPublish, onUpdateNews, newsList, onDeleteNews, onReorderNews, onSetFeatured, session }) {
   const [tab, setTab] = useState('nueva');
+  const [editingNote,    setEditingNote]   = useState(null);
 
   // ── Nueva Nota state ──────────────────────────────────────────
   const [title,          setTitle]         = useState('');
@@ -51,6 +52,7 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
   useEffect(() => {
     if (isOpen) {
       setTab('nueva');
+      setEditingNote(null);
       setTitle(''); setSubtitle(''); setCategory('Fútbol');
       setContent('');
       setColorIndex(0); setSelectedEmoji('⚽');
@@ -100,7 +102,32 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
     setCustomStickerInput('');
   };
 
-  // ── Submit new note ──────────────────────────────────────────
+  const handleStartEdit = (note) => {
+    setEditingNote(note);
+    setTitle(note.title);
+    setSubtitle(note.subtitle || '');
+    setCategory(note.category);
+    setContent(note.content);
+    const colorIdx = pastelColors.findIndex(c => c.bg === note.bgColor);
+    setColorIndex(colorIdx !== -1 ? colorIdx : 0);
+    setSelectedEmoji(note.emoji || '⚽');
+    setActiveStickers(note.stickers || []);
+    setGridSpan(note.gridSpan || 'normal');
+    setImageUrl(note.image || '');
+    setImageMode(note.image ? 'url' : 'preset');
+    setTab('nueva');
+  };
+
+  const handleCancelEdit = () => {
+    setEditingNote(null);
+    setTitle(''); setSubtitle(''); setCategory('Fútbol');
+    setContent('');
+    setColorIndex(0); setSelectedEmoji('⚽');
+    setActiveStickers([]); setGridSpan('normal');
+    setImageUrl(presetImages[0].url); setImageMode('preset');
+  };
+
+  // ── Submit note ──────────────────────────────────────────
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) {
@@ -108,19 +135,36 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
       return;
     }
     const color = pastelColors[colorIndex];
-    onPublish({
-      id: `news-${Date.now()}`,
-      title: title.trim(),
-      subtitle: subtitle.trim() || 'Nota deportiva publicada recientemente.',
-      category, author: session?.name || 'Redactor', content: content.trim(),
-      bgColor: color.bg, textColor: color.text,
-      emoji: selectedEmoji,
-      image: imageUrl || presetImages[5].url,
-      stickers: activeStickers,
-      gridSpan,
-      date: new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }),
-      reads: 0,
-    });
+    if (editingNote) {
+      onUpdateNews({
+        ...editingNote,
+        title: title.trim(),
+        subtitle: subtitle.trim() || 'Nota deportiva publicada recientemente.',
+        category,
+        content: content.trim(),
+        bgColor: color.bg,
+        textColor: color.text,
+        emoji: selectedEmoji,
+        image: imageUrl || presetImages[5].url,
+        stickers: activeStickers,
+        gridSpan,
+      });
+      setEditingNote(null);
+    } else {
+      onPublish({
+        id: `news-${Date.now()}`,
+        title: title.trim(),
+        subtitle: subtitle.trim() || 'Nota deportiva publicada recientemente.',
+        category, author: session?.name || 'Redactor', content: content.trim(),
+        bgColor: color.bg, textColor: color.text,
+        emoji: selectedEmoji,
+        image: imageUrl || presetImages[5].url,
+        stickers: activeStickers,
+        gridSpan,
+        date: new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }),
+        reads: 0,
+      });
+    }
     confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, colors: ['#e9e2d4','#b87c4f','#1e1b17','#fef8ef','#cb7b3c'] });
     onClose();
   };
@@ -146,7 +190,7 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
 
         {/* ── Tabs ── */}
         <div style={{ display: 'flex', borderBottom: '1px solid var(--cream-border)', background: 'var(--kraft-light)' }}>
-          <Tab label="Nueva Nota"     icon={<Pencil size={13}/>}  active={tab === 'nueva'}    onClick={() => setTab('nueva')} />
+          <Tab label={editingNote ? "Editar Nota" : "Nueva Nota"} icon={<Pencil size={13}/>} active={tab === 'nueva'} onClick={() => setTab('nueva')} />
           <Tab label="Gestionar Notas" icon={<Trophy size={13}/>} active={tab === 'gestionar'} onClick={() => setTab('gestionar')} />
         </div>
 
@@ -382,9 +426,14 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
             </div>
 
             <div className="drawer-footer">
+              {editingNote && (
+                <button className="btn" type="button" onClick={handleCancelEdit} style={{ marginRight: 'auto', background: '#e9e2d4' }}>
+                  Cancelar Edición
+                </button>
+              )}
               <button className="btn" type="button" onClick={onClose}>Cancelar</button>
               <button className="btn btn-primary" type="button" onClick={handleSubmit}>
-                <Trophy size={15}/> Publicar Nota
+                <Trophy size={15}/> {editingNote ? "Guardar Cambios" : "Publicar Nota"}
               </button>
             </div>
           </>
@@ -445,6 +494,24 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
                         <ArrowDown size={13}/>
                       </button>
                     </div>
+
+                    {/* Edit */}
+                    <button
+                      type="button"
+                      title="Editar nota"
+                      onClick={() => handleStartEdit(news)}
+                      style={{
+                        width: '32px', height: '32px', borderRadius: '3px', flexShrink: 0,
+                        background: 'var(--kraft-light)', border: '1.5px solid var(--cream-border)',
+                        display: 'grid', placeItems: 'center', cursor: 'pointer',
+                        transition: 'all 0.2s',
+                        color: 'var(--ink)'
+                      }}
+                      onMouseEnter={e => { e.currentTarget.style.background = 'var(--amber-dark)'; e.currentTarget.style.color = '#fff'; }}
+                      onMouseLeave={e => { e.currentTarget.style.background = 'var(--kraft-light)'; e.currentTarget.style.color = 'var(--ink)'; }}
+                    >
+                      <Pencil size={14} />
+                    </button>
 
                     {/* Star: set as featured portada */}
                     <button
