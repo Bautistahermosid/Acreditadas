@@ -871,7 +871,24 @@ canvas#confetti-canvas {
 
   /* Adjust hero height and video overflow */
   .video-hero {
-    height: 60vh; /* Shorter hero on mobile so user sees the news below faster */
+    height: auto;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    margin-top: 110px; /* Push down below wrapped header */
+    background: #1e1b17;
+  }
+  .video-hero video {
+    position: relative;
+    top: 0; left: 0;
+    transform: none;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    object-fit: contain;
+  }
+  .scroll-cta {
+    display: none; /* Hide scroll CTA on mobile since video is compact */
   }
 
   /* Featured collage (Portada) */
@@ -950,7 +967,7 @@ canvas#confetti-canvas {
   }
 
   .video-hero {
-    height: 50vh;
+    margin-top: 70px; /* Push down below single-line header */
   }
 
   .section-heading {
