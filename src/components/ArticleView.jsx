@@ -9,6 +9,7 @@ export default function ArticleView({ news, isOpen, onClose }) {
   return (
     <div className={`modal-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <div className="paper-crease-overlay" />
         <button className="modal-close-btn" onClick={onClose} aria-label="Cerrar artículo">
           <X size={20} />
         </button>
