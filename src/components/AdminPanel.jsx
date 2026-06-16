@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { X, Plus, Trash2, Shield, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { getUsers, saveUsers, getAdminPassword, setAdminPassword } from '../auth';
+import { supabase } from '../supabaseClient';
+import { initialNews } from '../data/initialData';
 
 export default function AdminPanel({ isOpen, onClose }) {
   const [adminPwInput, setAdminPwInput]   = useState('');
@@ -286,6 +288,32 @@ export default function AdminPanel({ isOpen, onClose }) {
                 {adminPwMsg && <div style={{ fontFamily: 'var(--font-sans)', fontSize: '0.8rem', color: adminPwMsg.startsWith('✔') ? '#15803D' : '#991B1B' }}>{adminPwMsg}</div>}
               </form>
             </details>
+
+            {/* ── Seed test news ── */}
+            <div style={{ marginTop: '1.25rem', borderTop: '1px dashed var(--cream-border)', paddingTop: '1rem' }}>
+              <button 
+                type="button" 
+                className="btn" 
+                style={{ width: '100%', justifyContent: 'center', backgroundColor: 'var(--amber-light)', fontFamily: 'var(--font-sans)', fontSize: '0.75rem' }}
+                onClick={async () => {
+                  if (window.confirm('¿Quieres restaurar las 5 noticias de prueba por defecto en la base de datos?')) {
+                    const seeded = initialNews.map((n, idx) => ({
+                      ...n,
+                      position: initialNews.length - idx
+                    }));
+                    const { error } = await supabase.from('news').insert(seeded);
+                    if (error) {
+                      alert('Error al restaurar noticias: ' + error.message);
+                    } else {
+                      alert('Noticias de prueba restauradas con éxito. Por favor recarga la página.');
+                      window.location.reload();
+                    }
+                  }
+                }}
+              >
+                🔄 Restaurar noticias de prueba
+              </button>
+            </div>
           </>
         )}
       </div>

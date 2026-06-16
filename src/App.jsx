@@ -115,25 +115,13 @@ export default function App() {
           
         if (error) {
           console.error('Error fetching news from Supabase:', error);
-          setNewsList(initialNews);
-        } else if (data && data.length > 0) {
-          setNewsList(data);
+          setNewsList([]);
         } else {
-          // Table is empty, seed initialNews with position tracking
-          const seeded = initialNews.map((n, idx) => ({
-            ...n,
-            position: initialNews.length - idx
-          }));
-          const { error: seedError } = await supabase
-            .from('news')
-            .insert(seeded);
-            
-          if (seedError) console.error('Error seeding news:', seedError);
-          setNewsList(initialNews);
+          setNewsList(data || []);
         }
       } catch (e) {
         console.error('Failed to load news:', e);
-        setNewsList(initialNews);
+        setNewsList([]);
       }
     }
     loadNews();
