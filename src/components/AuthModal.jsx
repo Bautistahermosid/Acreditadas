@@ -11,23 +11,24 @@ export default function AuthModal({ isOpen, onClose, onRedactorSuccess, onAdminS
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
-    setTimeout(() => {
-      setLoading(false);
-
+    try {
       // ── 1. Check admin credentials (username: "admin") ──
-      if (username.trim().toLowerCase() === 'admin' && password === getAdminPassword()) {
+      const adminPw = await getAdminPassword();
+      if (username.trim().toLowerCase() === 'admin' && password === adminPw) {
+        setLoading(false);
         setUsername(''); setPassword('');
         onAdminSuccess();
         return;
       }
 
       // ── 2. Check redactor credentials ──
-      const user = login(username, password);
+      const user = await login(username, password);
+      setLoading(false);
       if (user) {
         setUsername(''); setPassword('');
         onRedactorSuccess(user);
@@ -35,7 +36,11 @@ export default function AuthModal({ isOpen, onClose, onRedactorSuccess, onAdminS
       }
 
       setError('Usuario o contraseña incorrectos.');
-    }, 380);
+    } catch (err) {
+      setLoading(false);
+      console.error(err);
+      setError('Error al conectar con la base de datos.');
+    }
   };
 
   const handleClose = () => {

@@ -1,5 +1,5 @@
-// ── Auth helpers ─────────────────────────────────────────────
-// Default users bootstrapped on first load (stored in localStorage)
+import { supabase } from './supabaseClient';
+
 const DEFAULT_USERS = [
   { username: 'bauti', password: 'acreditadas1', name: 'Bauti Casales' },
 ];
@@ -7,54 +7,93 @@ const DEFAULT_USERS = [
 const DEFAULT_ADMIN_PASSWORD = 'admin2026';
 
 const STORAGE_KEYS = {
-  USERS:    'acreditadas_users',
   SESSION:  'acreditadas_session',
-  ADMIN_PW: 'acreditadas_admin_pw',
 };
 
-// ── Init: seed users if first time ───────────────────────────
+// ── Init: no-op since Supabase seeds via SQL ─────────────────
 export function initAuth() {
-  if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(DEFAULT_USERS));
-  }
-  if (!localStorage.getItem(STORAGE_KEYS.ADMIN_PW)) {
-    localStorage.setItem(STORAGE_KEYS.ADMIN_PW, DEFAULT_ADMIN_PASSWORD);
-  }
+  // Configured in Supabase database
 }
 
-// ── Get users ─────────────────────────────────────────────────
-export function getUsers() {
+// ── Get users from Supabase ──────────────────────────────────
+export async function getUsers() {
+  const { data, error } = await supabase
+    .from('users')
+    .select('*');
+    
+  if (error) {
+    console.error('Error fetching users from Supabase:', error);
+    return DEFAULT_USERS;
+  }
+  return data || DEFAULT_USERS;
+}
+
+// ── Save users to Supabase ───────────────────────────────────
+export async function saveUsers(users) {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS)) || DEFAULT_USERS;
-  } catch { return DEFAULT_USERS; }
-}
-
-// ── Save users ────────────────────────────────────────────────
-export function saveUsers(users) {
-  localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-}
-
-// ── Get / set admin password ─────────────────────────────────
-export function getAdminPassword() {
-  return localStorage.getItem(STORAGE_KEYS.ADMIN_PW) || DEFAULT_ADMIN_PASSWORD;
-}
-export function setAdminPassword(pw) {
-  localStorage.setItem(STORAGE_KEYS.ADMIN_PW, pw);
-}
-
-// ── Login: returns user object or null ───────────────────────
-export function login(username, password) {
-  const users = getUsers();
-  const user  = users.find(
-    u => u.username.toLowerCase() === username.toLowerCase().trim()
-      && u.password === password
-  );
-  if (user) {
-    const session = { username: user.username, name: user.name, expiresAt: Date.now() + 24 * 60 * 60 * 1000 };
-    localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(session));
-    return user;
+    // Fetch current list of users to find deleted ones
+    const { data: dbUsers } = await supabase.from('users').select('username');
+    const dbUsernames = dbUsers ? dbUsers.map(u => u.username) : [];
+    const newUsernames = users.map(u => u.username);
+    
+    // Delete users not present in the new list
+    const toDelete = dbUsernames.filter(uname => !newUsernames.includes(uname));
+    if (toDelete.length > 0) {
+      await supabase.from('users').delete().in('username', toDelete);
+    }
+    
+    // Upsert the current list
+    const { error } = await supabase
+      .from('users')
+      .upsert(users);
+      
+    if (error) console.error('Error saving users to Supabase:', error);
+  } catch (e) {
+    console.error('Error in saveUsers:', e);
   }
-  return null;
+}
+
+// ── Get admin password from Supabase ─────────────────────────
+export async function getAdminPassword() {
+  const { data, error } = await supabase
+    .from('config')
+    .select('value')
+    .eq('key', 'admin_password')
+    .single();
+    
+  if (error || !data) {
+    console.error('Error fetching admin password from Supabase:', error);
+    return DEFAULT_ADMIN_PASSWORD;
+  }
+  return data.value;
+}
+
+// ── Set admin password in Supabase ───────────────────────────
+export async function setAdminPassword(pw) {
+  const { error } = await supabase
+    .from('config')
+    .update({ value: pw })
+    .eq('key', 'admin_password');
+    
+  if (error) console.error('Error setting admin password in Supabase:', error);
+}
+
+// ── Login: checks Supabase users table ────────────────────────
+export async function login(username, password) {
+  const { data, error } = await supabase
+    .from('users')
+    .select('*')
+    .eq('username', username.toLowerCase().trim())
+    .eq('password', password)
+    .single();
+    
+  if (error || !data) {
+    return null;
+  }
+  
+  const session = { username: data.username, name: data.name, expiresAt: Date.now() + 24 * 60 * 60 * 1000 };
+  localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(session));
+  return data;
 }
 
 // ── Check active session ──────────────────────────────────────

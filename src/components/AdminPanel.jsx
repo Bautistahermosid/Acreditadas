@@ -18,14 +18,21 @@ export default function AdminPanel({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
-  const handleAdminLogin = (e) => {
+  const handleAdminLogin = async (e) => {
     e.preventDefault();
-    if (adminPwInput === getAdminPassword()) {
-      setAuthenticated(true);
-      setUsers(getUsers());
-      setAuthError('');
-    } else {
-      setAuthError('Contraseña de administrador incorrecta.');
+    try {
+      const adminPw = await getAdminPassword();
+      if (adminPwInput === adminPw) {
+        setAuthenticated(true);
+        const dbUsers = await getUsers();
+        setUsers(dbUsers);
+        setAuthError('');
+      } else {
+        setAuthError('Contraseña de administrador incorrecta.');
+      }
+    } catch (err) {
+      console.error(err);
+      setAuthError('Error al conectar con la base de datos.');
     }
   };
 
@@ -62,17 +69,17 @@ export default function AdminPanel({ isOpen, onClose }) {
     setNewUser({ username: '', password: '', name: '' });
   };
 
-  const handleSaveUsers = () => {
-    saveUsers(users);
+  const handleSaveUsers = async () => {
+    await saveUsers(users);
     setSaveMsg('✔ Cambios guardados correctamente.');
     setTimeout(() => setSaveMsg(''), 3000);
   };
 
-  const handleChangeAdminPw = (e) => {
+  const handleChangeAdminPw = async (e) => {
     e.preventDefault();
     if (!newAdminPw.trim()) { setAdminPwMsg('⚠ La contraseña no puede estar vacía.'); return; }
     if (newAdminPw !== newAdminPw2) { setAdminPwMsg('⚠ Las contraseñas no coinciden.'); return; }
-    setAdminPassword(newAdminPw);
+    await setAdminPassword(newAdminPw);
     setNewAdminPw(''); setNewAdminPw2('');
     setAdminPwMsg('✔ Contraseña de admin actualizada.');
     setTimeout(() => setAdminPwMsg(''), 3000);

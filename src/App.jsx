@@ -7,6 +7,7 @@ import AuthModal from './components/AuthModal';
 import AdminPanel from './components/AdminPanel';
 import { initialNews } from './data/initialData';
 import { initAuth, getSession, logout } from './auth';
+import { supabase } from './supabaseClient';
 const InstagramIcon = ({ size = 18, color = 'currentColor' }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -105,26 +106,37 @@ export default function App() {
   };
 
   useEffect(() => {
-    const saved = localStorage.getItem('acreditadas_news');
-    if (saved) {
+    async function loadNews() {
       try {
-        const parsed = JSON.parse(saved);
-        const updated = parsed.map(item => ({
-          ...item,
-          image: item.image || (initialNews.find(n =>
-            n.category.toLowerCase() === item.category.toLowerCase()
-          )?.image || 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?q=80&w=600'),
-          gridSpan: (!item.gridSpan || item.gridSpan === 'normal') ? 'tall' : item.gridSpan,
-        }));
-        setNewsList(updated);
+        const { data, error } = await supabase
+          .from('news')
+          .select('*')
+          .order('position', { ascending: false });
+          
+        if (error) {
+          console.error('Error fetching news from Supabase:', error);
+          setNewsList(initialNews);
+        } else if (data && data.length > 0) {
+          setNewsList(data);
+        } else {
+          // Table is empty, seed initialNews with position tracking
+          const seeded = initialNews.map((n, idx) => ({
+            ...n,
+            position: initialNews.length - idx
+          }));
+          const { error: seedError } = await supabase
+            .from('news')
+            .insert(seeded);
+            
+          if (seedError) console.error('Error seeding news:', seedError);
+          setNewsList(initialNews);
+        }
       } catch (e) {
-        console.error('Parse error', e);
+        console.error('Failed to load news:', e);
         setNewsList(initialNews);
       }
-    } else {
-      setNewsList(initialNews);
-      localStorage.setItem('acreditadas_news', JSON.stringify(initialNews));
     }
+    loadNews();
   }, []);
 
   const filteredNews = newsList.filter(item => {
@@ -138,43 +150,103 @@ export default function App() {
     return matchCat && matchSearch;
   });
 
-  const handlePublish = newNote => {
-    const updated = [newNote, ...newsList];
+  const handlePublish = async newNote => {
+    const maxPos = newsList.length > 0 ? Math.max(...newsList.map(n => n.position || 0)) : 0;
+    const noteToInsert = {
+      ...newNote,
+      position: maxPos + 1
+    };
+    
+    // Optimistic update
+    const updated = [noteToInsert, ...newsList];
     setNewsList(updated);
-    localStorage.setItem('acreditadas_news', JSON.stringify(updated));
+    
+    const { error } = await supabase
+      .from('news')
+      .insert([noteToInsert]);
+      
+    if (error) {
+      console.error('Error saving news to Supabase:', error);
+      alert('Error de conexión al publicar. Los cambios podrían no persistir.');
+    }
   };
 
-  const handleDeleteNews = (id) => {
+  const handleDeleteNews = async (id) => {
+    // Optimistic update
     const updated = newsList.filter(item => item.id !== id);
     setNewsList(updated);
-    localStorage.setItem('acreditadas_news', JSON.stringify(updated));
+    
+    const { error } = await supabase
+      .from('news')
+      .delete()
+      .eq('id', id);
+      
+    if (error) {
+      console.error('Error deleting news from Supabase:', error);
+      alert('Error de conexión al eliminar. Los cambios podrían no persistir.');
+    }
   };
 
-  const handleReorderNews = (fromIdx, toIdx) => {
+  const handleReorderNews = async (fromIdx, toIdx) => {
     if (toIdx < 0 || toIdx >= newsList.length) return;
+    
     const updated = [...newsList];
-    const [moved] = updated.splice(fromIdx, 1);
-    updated.splice(toIdx, 0, moved);
+    const itemA = updated[fromIdx];
+    const itemB = updated[toIdx];
+    
+    // Swap position values
+    const tempPos = itemA.position;
+    itemA.position = itemB.position;
+    itemB.position = tempPos;
+    
+    // Update local state immediately
+    updated[fromIdx] = itemB;
+    updated[toIdx] = itemA;
     setNewsList(updated);
-    localStorage.setItem('acreditadas_news', JSON.stringify(updated));
+    
+    // Save to database
+    const { error: errA } = await supabase.from('news').update({ position: itemA.position }).eq('id', itemA.id);
+    const { error: errB } = await supabase.from('news').update({ position: itemB.position }).eq('id', itemB.id);
+    
+    if (errA || errB) {
+      console.error('Error reordering in Supabase:', errA || errB);
+    }
   };
 
-  const handleSetFeatured = (id) => {
+  const handleSetFeatured = async (id) => {
+    // Optimistic update
     const updated = newsList.map(item => ({
       ...item,
       isFeatured: item.id === id
     }));
     setNewsList(updated);
-    localStorage.setItem('acreditadas_news', JSON.stringify(updated));
+    
+    // Save to database
+    const { error: errA } = await supabase.from('news').update({ isFeatured: false }).neq('id', id);
+    const { error: errB } = await supabase.from('news').update({ isFeatured: true }).eq('id', id);
+    
+    if (errA || errB) {
+      console.error('Error setting featured in Supabase:', errA || errB);
+    }
   };
 
-  const handleCardClick = news => {
+  const handleCardClick = async news => {
+    const newReads = (news.reads || 0) + 1;
+    
+    // Optimistic update
     const updated = newsList.map(item =>
-      item.id === news.id ? { ...item, reads: (item.reads || 0) + 1 } : item
+      item.id === news.id ? { ...item, reads: newReads } : item
     );
     setNewsList(updated);
-    localStorage.setItem('acreditadas_news', JSON.stringify(updated));
     setSelectedNews(updated.find(item => item.id === news.id));
+    
+    // Save to database
+    const { error } = await supabase
+      .from('news')
+      .update({ reads: newReads })
+      .eq('id', news.id);
+      
+    if (error) console.error('Error incrementing reads in Supabase:', error);
   };
 
   // Featured: marked as featured, or first "wide" card, or first news item
