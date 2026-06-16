@@ -1,10 +1,26 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Calendar, User, Clock } from 'lucide-react';
 
-export default function ArticleView({ news, isOpen, onClose }) {
-  if (!news) return null;
+export default function ArticleView({ news, onClose }) {
+  const [activeNews, setActiveNews] = useState(null);
+  const [isOpen, setIsOpen] = useState(false);
 
-  const { title, subtitle, category, author, content, date, bgColor, textColor, emoji, image, stickers = [], reads = 0 } = news;
+  useEffect(() => {
+    if (news) {
+      setActiveNews(news);
+      const timer = setTimeout(() => setIsOpen(true), 25);
+      return () => clearTimeout(timer);
+    } else {
+      setIsOpen(false);
+      const timer = setTimeout(() => setActiveNews(null), 500);
+      return () => clearTimeout(timer);
+    }
+  }, [news]);
+
+  if (!activeNews) return null;
+
+  const { title, subtitle, category, author, content, date, bgColor, textColor, emoji, image, stickers = [], reads = 0 } = activeNews;
+
 
   return (
     <div className={`modal-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose}>

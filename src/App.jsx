@@ -588,7 +588,6 @@ export default function App() {
       />
       <ArticleView
         news={selectedNews}
-        isOpen={!!selectedNews}
         onClose={() => setSelectedNews(null)}
       />
 
