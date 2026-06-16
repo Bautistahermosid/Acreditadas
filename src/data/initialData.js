@@ -98,6 +98,8 @@ export const sportsEmojis = [
   { emoji: "🎾", label: "Tenis" },
   { emoji: "🏎️", label: "Automovilismo / F1" },
   { emoji: "🏉", label: "Rugby" },
+  { emoji: "🏑", label: "Hockey" },
+  { emoji: "🥅", label: "Futsal" },
   { emoji: "🏆", label: "Trofeo" },
   { emoji: "🔥", label: "Fuego" },
   { emoji: "💪", label: "Fuerza" },

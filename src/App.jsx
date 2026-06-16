@@ -80,7 +80,7 @@ export default function App() {
   const [isAdminOpen,  setIsAdminOpen]          = useState(false);
   const [session,      setSession]              = useState(null);
 
-  const categories = ['Todos', 'Fútbol', 'Básquet', 'Tenis', 'Fórmula 1', 'Rugby'];
+  const categories = ['Todos', 'Fútbol', 'Básquet', 'Tenis', 'Fórmula 1', 'Rugby', 'Hockey', 'Futsal'];
 
   // Init auth + restore session
   useEffect(() => {
@@ -248,6 +248,7 @@ export default function App() {
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
         onLogoClick={() => setIsAuthOpen(true)}
+        onEditClick={() => setIsCreatorOpen(true)}
         session={session}
         onLogout={handleLogout}
       />
@@ -481,6 +482,7 @@ export default function App() {
         onDeleteNews={handleDeleteNews}
         onReorderNews={handleReorderNews}
         onSetFeatured={handleSetFeatured}
+        session={session}
       />
       <ArticleView
         news={selectedNews}

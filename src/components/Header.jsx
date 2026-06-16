@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { Search } from 'lucide-react';
 
-export default function Header({ searchTerm, setSearchTerm, onLogoClick, session, onLogout }) {
+export default function Header({ searchTerm, setSearchTerm, onLogoClick, onEditClick, session, onLogout }) {
   const clickCount = useRef(0);
   const clickTimer = useRef(null);
 
@@ -60,6 +60,14 @@ export default function Header({ searchTerm, setSearchTerm, onLogoClick, session
             }}>
               ✦ {session.name.split(' ')[0]}
             </span>
+            <button
+              className="btn btn-primary"
+              onClick={onEditClick}
+              title="Redactar / Editar Notas"
+              style={{ padding: '0.4rem 0.7rem', fontSize: '0.72rem', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}
+            >
+              ✍️ Redactar
+            </button>
             <button
               className="btn"
               onClick={onLogout}

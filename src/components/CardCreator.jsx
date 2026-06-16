@@ -25,14 +25,13 @@ function Tab({ label, icon, active, onClick }) {
   );
 }
 
-export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDeleteNews, onReorderNews, onSetFeatured }) {
+export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDeleteNews, onReorderNews, onSetFeatured, session }) {
   const [tab, setTab] = useState('nueva');
 
   // ── Nueva Nota state ──────────────────────────────────────────
   const [title,          setTitle]         = useState('');
   const [subtitle,       setSubtitle]      = useState('');
   const [category,       setCategory]      = useState('Fútbol');
-  const [author,         setAuthor]        = useState('');
   const [content,        setContent]       = useState('');
   const [colorIndex,     setColorIndex]    = useState(0);
   const [selectedEmoji,  setSelectedEmoji] = useState('⚽');
@@ -53,7 +52,7 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
     if (isOpen) {
       setTab('nueva');
       setTitle(''); setSubtitle(''); setCategory('Fútbol');
-      setAuthor(''); setContent('');
+      setContent('');
       setColorIndex(0); setSelectedEmoji('⚽');
       setActiveStickers([]); setGridSpan('wide');
       setImageUrl(presetImages[0].url); setImageMode('preset');
@@ -104,8 +103,8 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
   // ── Submit new note ──────────────────────────────────────────
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!title.trim() || !content.trim() || !author.trim()) {
-      alert('Por favor completá el título, el autor y el contenido.');
+    if (!title.trim() || !content.trim()) {
+      alert('Por favor completá el título y el contenido.');
       return;
     }
     const color = pastelColors[colorIndex];
@@ -113,7 +112,7 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
       id: `news-${Date.now()}`,
       title: title.trim(),
       subtitle: subtitle.trim() || 'Nota deportiva publicada recientemente.',
-      category, author: author.trim(), content: content.trim(),
+      category, author: session?.name || 'Redactor', content: content.trim(),
       bgColor: color.bg, textColor: color.text,
       emoji: selectedEmoji,
       image: imageUrl || presetImages[5].url,
@@ -179,7 +178,7 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
                     {title || 'Escribe un título...'}
                   </h3>
                   <div className="card-footer" style={{ borderTop: '1px dashed rgba(0,0,0,0.1)', marginTop: 'auto', paddingTop: '0.4rem', fontSize: '0.68rem', display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-sans)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    <span>{author || 'Autor'}</span>
+                    <span>{session?.name || 'Autor'}</span>
                     <span>Ahora</span>
                   </div>
                 </div>
@@ -199,23 +198,19 @@ export default function CardCreator({ isOpen, onClose, onPublish, newsList, onDe
                   <input className="form-control" type="text" placeholder="Ej: El piloto remontó 8 puestos y rozó el podio..." value={subtitle} onChange={e => setSubtitle(e.target.value)} maxLength={140} />
                 </div>
 
-                {/* Categoría + Autor */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
-                  <div className="form-group">
-                    <label>Categoría</label>
-                    <select className="form-control" value={category} onChange={e => setCategory(e.target.value)}>
-                      <option value="Fútbol">⚽ Fútbol</option>
-                      <option value="Básquet">🏀 Básquet</option>
-                      <option value="Tenis">🎾 Tenis</option>
-                      <option value="Fórmula 1">🏎️ Fórmula 1</option>
-                      <option value="Rugby">🏉 Rugby</option>
-                      <option value="Polideportivo">🏆 Polideportivo</option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>Autor *</label>
-                    <input className="form-control" type="text" placeholder="Tu nombre" value={author} onChange={e => setAuthor(e.target.value)} maxLength={40} required />
-                  </div>
+                {/* Categoría */}
+                <div className="form-group">
+                  <label>Categoría</label>
+                  <select className="form-control" value={category} onChange={e => setCategory(e.target.value)}>
+                    <option value="Fútbol">⚽ Fútbol</option>
+                    <option value="Básquet">🏀 Básquet</option>
+                    <option value="Tenis">🎾 Tenis</option>
+                    <option value="Fórmula 1">🏎️ Fórmula 1</option>
+                    <option value="Rugby">🏉 Rugby</option>
+                    <option value="Hockey">🏑 Hockey</option>
+                    <option value="Futsal">🥅 Futsal</option>
+                    <option value="Polideportivo">🏆 Polideportivo</option>
+                  </select>
                 </div>
 
                 {/* ── Foto ── */}

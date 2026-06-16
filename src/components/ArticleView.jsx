@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Eye, Calendar, User, Clock } from 'lucide-react';
+import { X, Calendar, User, Clock } from 'lucide-react';
 
 export default function ArticleView({ news, isOpen, onClose }) {
   if (!news) return null;
@@ -91,11 +91,7 @@ export default function ArticleView({ news, isOpen, onClose }) {
                 <span>3 min de lectura</span>
               </div>
             </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <Eye size={15} />
-              <span>{reads + 1} lecturas</span>
-            </div>
+            {/* reads count removed */}
           </div>
 
           <div className="article-content" style={{ fontFamily: 'var(--font-body)' }}>

@@ -109,8 +109,7 @@ export default function NewsCard({ news, onClick }) {
           <span>{author}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', opacity: 0.75 }}>
-          <Eye size={10} />
-          <span>{reads} · {date}</span>
+          <span>{date}</span>
         </div>
       </div>
     </article>
