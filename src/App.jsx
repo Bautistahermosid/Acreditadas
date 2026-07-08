@@ -1,13 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import Header from './components/Header';
 import BentoGrid from './components/BentoGrid';
-import CardCreator from './components/CardCreator';
 import ArticleView from './components/ArticleView';
-import AuthModal from './components/AuthModal';
-import AdminPanel from './components/AdminPanel';
 import { initialNews } from './data/initialData';
 import { initAuth, getSession, logout } from './auth';
 import { supabase } from './supabaseClient';
+
+const CardCreator = lazy(() => import('./components/CardCreator'));
+const AuthModal = lazy(() => import('./components/AuthModal'));
+const AdminPanel = lazy(() => import('./components/AdminPanel'));
 const InstagramIcon = ({ size = 18, color = 'currentColor' }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -58,9 +59,9 @@ function useReveal() {
   return ref;
 }
 
-function Reveal({ children, style, className = '' }) {
+function Reveal({ children, style, className = '', ...props }) {
   const ref = useReveal();
-  return <div ref={ref} className={`reveal ${className}`} style={style}>{children}</div>;
+  return <div ref={ref} className={`reveal ${className}`} style={style} {...props}>{children}</div>;
 }
 
 // ── Dynamic date in Spanish ───────────────────────
@@ -332,7 +333,7 @@ export default function App() {
 
       {/* ── FULLSCREEN VIDEO HERO ─────────────────── */}
       <section className="video-hero" aria-label="Intro Acreditadas">
-        <video autoPlay muted loop playsInline preload="auto">
+        <video autoPlay muted loop playsInline preload="none">
           <source src="/Acreditadas_animacion.mp4" type="video/mp4" />
         </video>
         <div className="scroll-cta">
@@ -350,7 +351,7 @@ export default function App() {
           {/* Featured Story */}
           {featuredNews && (
             <Reveal>
-              <div className="featured-collage" onClick={() => handleCardClick(featuredNews)} style={{ cursor: 'pointer' }}>
+              <div id="portada" className="featured-collage" onClick={() => handleCardClick(featuredNews)} style={{ cursor: 'pointer' }}>
                 <div className="tape" style={{ width: '72px', left: '60px' }} />
                 <div className="tape" style={{ width: '55px', left: '72%', transform: 'rotate(4deg)' }} />
                 <div className="featured-text">
@@ -375,53 +376,56 @@ export default function App() {
             </Reveal>
           )}
 
-          {/* Date Navigator */}
-          <Reveal>
-            <div className="date-navigator">
-              <button className="date-nav-btn" onClick={handlePrevDay} title="Día anterior">
-                ◀
-              </button>
-              <div className="date-nav-label" style={{ cursor: filterDate ? 'default' : 'pointer' }} onClick={() => !filterDate && setFilterDate(new Date())}>
-                <span>
-                  {filterDate ? formatSpanishDate(filterDate) : `Todas las fechas (Hoy: ${formatSpanishDate(new Date())})`}
-                </span>
-                {filterDate && (
-                  <button className="date-nav-clear" onClick={(e) => { e.stopPropagation(); handleClearDateFilter(); }} title="Mostrar todas las fechas">
-                    ✕ Ver todas
-                  </button>
-                )}
-              </div>
-              <button className="date-nav-btn" onClick={handleNextDay} title="Día siguiente">
-                ▶
-              </button>
-            </div>
-          </Reveal>
-
-          {/* Category Nav */}
-          <Reveal>
-            <nav className="filter-container">
-              {categories.map(cat => (
-                <button
-                  key={cat}
-                  className={`filter-tag ${selectedCategory === cat ? 'active' : ''}`}
-                  onClick={() => setSelectedCategory(cat)}
-                >
-                  {cat}
+          {/* Noticias Section wrapper */}
+          <section id="noticias" aria-label="Noticias deportivas" style={{ display: 'contents' }}>
+            {/* Date Navigator */}
+            <Reveal>
+              <div className="date-navigator">
+                <button className="date-nav-btn" onClick={handlePrevDay} title="Día anterior">
+                  ◀
                 </button>
-              ))}
-            </nav>
-          </Reveal>
+                <div className="date-nav-label" style={{ cursor: filterDate ? 'default' : 'pointer' }} onClick={() => !filterDate && setFilterDate(new Date())}>
+                  <span>
+                    {filterDate ? formatSpanishDate(filterDate) : `Todas las fechas (Hoy: ${formatSpanishDate(new Date())})`}
+                  </span>
+                  {filterDate && (
+                    <button className="date-nav-clear" onClick={(e) => { e.stopPropagation(); handleClearDateFilter(); }} title="Mostrar todas las fechas">
+                      ✕ Ver todas
+                    </button>
+                  )}
+                </div>
+                <button className="date-nav-btn" onClick={handleNextDay} title="Día siguiente">
+                  ▶
+                </button>
+              </div>
+            </Reveal>
 
-          {/* News Bento Grid */}
-          <Reveal>
-            <BentoGrid
-              newsList={filteredNews}
-              onCardClick={handleCardClick}
-              onResetClick={() => { setSelectedCategory('Todos'); setSearchTerm(''); }}
-              session={session}
-              onCardResize={handleCardResize}
-            />
-          </Reveal>
+            {/* Category Nav */}
+            <Reveal>
+              <nav className="filter-container">
+                {categories.map(cat => (
+                  <button
+                    key={cat}
+                    className={`filter-tag ${selectedCategory === cat ? 'active' : ''}`}
+                    onClick={() => setSelectedCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </nav>
+            </Reveal>
+
+            {/* News Bento Grid */}
+            <Reveal>
+              <BentoGrid
+                newsList={filteredNews}
+                onCardClick={handleCardClick}
+                onResetClick={() => { setSelectedCategory('Todos'); setSearchTerm(''); }}
+                session={session}
+                onCardResize={handleCardResize}
+              />
+            </Reveal>
+          </section>
 
           {/* Quote Block */}
           <Reveal>
@@ -434,7 +438,7 @@ export default function App() {
           </Reveal>
 
           {/* ── TEAM SECTION ──────────────────────── */}
-          <Reveal style={{ marginTop: '3rem' }}>
+          <Reveal id="quienes-somos" style={{ marginTop: '3rem' }}>
             <div className="vintage-rule">
               <span>✦ Nuestro Equipo ✦</span>
             </div>
@@ -446,6 +450,7 @@ export default function App() {
                 { name: 'Carolina Barreyro', bg: '#A7F3D0', text: '#064E3B', link: 'https://www.instagram.com/caroyanel?igsh=MWJhcDN0bDJhMWQ5Nw==' },
                 { name: 'Diego Maldonado', bg: '#FDE68A', text: '#78350F', link: 'https://www.instagram.com/diegodaniel1000?igsh=NzVndXI0Z29kYW9s' },
                 { name: 'Joaquin Yanten', bg: '#D8B4FE', text: '#3B0764', link: 'https://www.instagram.com/joaquinn.y?igsh=MWg4cDhobmN0ZjhtYw==' },
+                { name: 'Joaquin Da Silva', bg: '#BAE6FD', text: '#0C4A6E', link: 'https://www.instagram.com/joaquindasilva23?igsh=cTMyZmh0d2RoN3lo' },
               ].map(m => (
                 <div
                   key={m.name}
@@ -489,7 +494,7 @@ export default function App() {
           </Reveal>
 
           {/* ── SOCIALS SECTION ───────────────────── */}
-          <Reveal style={{ marginTop: '3.5rem', textAlign: 'center' }}>
+          <Reveal id="conectate" style={{ marginTop: '3.5rem', textAlign: 'center' }}>
             <div className="vintage-rule">
               <span>✦ Nuestras Redes ✦</span>
             </div>
@@ -558,34 +563,42 @@ export default function App() {
 
 
       {/* ── MODALS ────────────────────────────── */}
-      <AuthModal
-        isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
-        onRedactorSuccess={(user) => {
-          setSession(getSession());
-          setIsAuthOpen(false);
-          setIsCreatorOpen(true);
-        }}
-        onAdminSuccess={() => {
-          setIsAuthOpen(false);
-          setIsAdminOpen(true);
-        }}
-      />
-      <AdminPanel
-        isOpen={isAdminOpen}
-        onClose={() => setIsAdminOpen(false)}
-      />
-      <CardCreator
-        isOpen={isCreatorOpen}
-        onClose={() => setIsCreatorOpen(false)}
-        onPublish={handlePublish}
-        onUpdateNews={handleUpdateNews}
-        newsList={newsList}
-        onDeleteNews={handleDeleteNews}
-        onReorderNews={handleReorderNews}
-        onSetFeatured={handleSetFeatured}
-        session={session}
-      />
+      <Suspense fallback={null}>
+        {isAuthOpen && (
+          <AuthModal
+            isOpen={isAuthOpen}
+            onClose={() => setIsAuthOpen(false)}
+            onRedactorSuccess={(user) => {
+              setSession(getSession());
+              setIsAuthOpen(false);
+              setIsCreatorOpen(true);
+            }}
+            onAdminSuccess={() => {
+              setIsAuthOpen(false);
+              setIsAdminOpen(true);
+            }}
+          />
+        )}
+        {isAdminOpen && (
+          <AdminPanel
+            isOpen={isAdminOpen}
+            onClose={() => setIsAdminOpen(false)}
+          />
+        )}
+        {isCreatorOpen && (
+          <CardCreator
+            isOpen={isCreatorOpen}
+            onClose={() => setIsCreatorOpen(false)}
+            onPublish={handlePublish}
+            onUpdateNews={handleUpdateNews}
+            newsList={newsList}
+            onDeleteNews={handleDeleteNews}
+            onReorderNews={handleReorderNews}
+            onSetFeatured={handleSetFeatured}
+            session={session}
+          />
+        )}
+      </Suspense>
       <ArticleView
         news={selectedNews}
         onClose={() => setSelectedNews(null)}

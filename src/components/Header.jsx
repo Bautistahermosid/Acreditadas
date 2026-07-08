@@ -20,6 +20,11 @@ export default function Header({ searchTerm, setSearchTerm, onLogoClick, onEditC
 
   return (
     <header className="header-wrapper">
+      {/* Skip Link for Accessibility Agents */}
+      <a href="#portada" className="skip-link">
+        Omitir al contenido principal
+      </a>
+
       <div className="header-container">
         {/* Logo — 5 clicks = entry modal */}
         <a
@@ -35,6 +40,14 @@ export default function Header({ searchTerm, setSearchTerm, onLogoClick, onEditC
           />
           <span>Acreditadas</span>
         </a>
+
+        {/* Navigation Menu */}
+        <nav className="header-nav" aria-label="Navegación de secciones">
+          <a href="#portada" className="nav-link">Portada</a>
+          <a href="#noticias" className="nav-link">Noticias</a>
+          <a href="#quienes-somos" className="nav-link">Equipo</a>
+          <a href="#conectate" className="nav-link">Redes</a>
+        </nav>
 
         {/* Search */}
         <div className="search-capsule">
