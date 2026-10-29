@@ -1,93 +1,91 @@
-import React, { useState } from 'react';
-import { X, Plus, Trash2, Shield, Eye, EyeOff, KeyRound } from 'lucide-react';
-import { getUsers, saveUsers, getAdminPassword, setAdminPassword } from '../auth';
+import React, { useState, useEffect } from 'react';
+import { X, Plus, Trash2, Shield, KeyRound, PenLine, Users } from 'lucide-react';
+import { listUsers, updateUserProfile, adminAction } from '../auth';
 import { supabase } from '../supabaseClient';
 import { initialNews } from '../data/initialData';
 
-export default function AdminPanel({ isOpen, onClose }) {
-  const [adminPwInput, setAdminPwInput]   = useState('');
-  const [authenticated, setAuthenticated] = useState(false);
-  const [authError,     setAuthError]     = useState('');
-  const [users,         setUsers]         = useState([]);
-  const [showPws,       setShowPws]       = useState({});
-  const [newAdminPw,    setNewAdminPw]    = useState('');
-  const [newAdminPw2,   setNewAdminPw2]   = useState('');
-  const [adminPwMsg,    setAdminPwMsg]    = useState('');
-  const [saveMsg,       setSaveMsg]       = useState('');
+export default function AdminPanel({ isOpen, onClose, session, onOpenCreator }) {
+  const [users,       setUsers]       = useState([]);
+  const [loading,     setLoading]     = useState(true);
+  const [msg,         setMsg]         = useState('');
+  const [busy,        setBusy]        = useState(false);
+  const [pwDrafts,    setPwDrafts]    = useState({});
+  const [migrated,    setMigrated]    = useState(null);
 
   // New user form
   const [newUser, setNewUser] = useState({ username: '', password: '', name: '' });
 
+  const isAdmin = !!session?.isAdmin;
+
+  const flash = text => {
+    setMsg(text);
+    setTimeout(() => setMsg(''), 4000);
+  };
+
+  const refresh = () => listUsers()
+    .then(setUsers)
+    .catch(err => {
+      console.error(err);
+      flash('⚠ No se pudo cargar la lista de redactores.');
+    })
+    .finally(() => setLoading(false));
+
+  useEffect(() => {
+    if (isOpen && isAdmin) refresh();
+  }, [isOpen, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!isOpen) return null;
 
-  const handleAdminLogin = async (e) => {
-    e.preventDefault();
+  // Runs an admin action and reports the result
+  const run = async (fn, okText) => {
+    setBusy(true);
     try {
-      const adminPw = await getAdminPassword();
-      if (adminPwInput === adminPw) {
-        setAuthenticated(true);
-        const dbUsers = await getUsers();
-        setUsers(dbUsers);
-        setAuthError('');
-      } else {
-        setAuthError('Contraseña de administrador incorrecta.');
-      }
+      await fn();
+      if (okText) flash(okText);
+      await refresh();
     } catch (err) {
-      console.error(err);
-      setAuthError('Error al conectar con la base de datos.');
+      flash(`⚠ ${err.message}`);
+    } finally {
+      setBusy(false);
     }
   };
 
   const handleClose = () => {
-    setAdminPwInput('');
-    setAuthenticated(false);
-    setAuthError('');
     setNewUser({ username: '', password: '', name: '' });
-    setNewAdminPw('');
-    setNewAdminPw2('');
-    setAdminPwMsg('');
-    setSaveMsg('');
-    setShowPws({});
+    setPwDrafts({});
+    setMigrated(null);
+    setMsg('');
     onClose();
   };
 
   const handleUpdateUser = (idx, field, value) => {
-    const updated = users.map((u, i) => i === idx ? { ...u, [field]: value } : u);
-    setUsers(updated);
+    setUsers(users.map((u, i) => i === idx ? { ...u, [field]: value } : u));
   };
 
-  const handleDeleteUser = (idx) => {
-    if (users.length <= 1) return; // keep at least 1
-    setUsers(users.filter((_, i) => i !== idx));
+  const handleSaveProfile = u => run(
+    () => updateUserProfile(u.id, { name: u.name.trim(), is_admin: u.is_admin }),
+    `✔ ${u.name} actualizado.`,
+  );
+
+  const handleSetPassword = u => run(async () => {
+    await adminAction('set_password', { user_id: u.id, password: pwDrafts[u.id] || '' });
+    setPwDrafts(p => ({ ...p, [u.id]: '' }));
+  }, `✔ Contraseña de ${u.name} cambiada.`);
+
+  const handleDeleteUser = u => {
+    if (!window.confirm(`¿Eliminar la cuenta de ${u.name}? No va a poder entrar más.`)) return;
+    run(() => adminAction('delete', { user_id: u.id }), `✔ ${u.name} eliminado.`);
   };
 
-  const handleAddUser = () => {
-    if (!newUser.username.trim() || !newUser.password.trim() || !newUser.name.trim()) return;
-    if (users.find(u => u.username.toLowerCase() === newUser.username.toLowerCase())) {
-      setSaveMsg('⚠ Ese nombre de usuario ya existe.');
-      return;
-    }
-    setUsers([...users, { ...newUser, username: newUser.username.trim().toLowerCase() }]);
+  const handleAddUser = () => run(async () => {
+    await adminAction('create', newUser);
     setNewUser({ username: '', password: '', name: '' });
-  };
+  }, '✔ Redactor creado.');
 
-  const handleSaveUsers = async () => {
-    await saveUsers(users);
-    setSaveMsg('✔ Cambios guardados correctamente.');
-    setTimeout(() => setSaveMsg(''), 3000);
-  };
-
-  const handleChangeAdminPw = async (e) => {
-    e.preventDefault();
-    if (!newAdminPw.trim()) { setAdminPwMsg('⚠ La contraseña no puede estar vacía.'); return; }
-    if (newAdminPw !== newAdminPw2) { setAdminPwMsg('⚠ Las contraseñas no coinciden.'); return; }
-    await setAdminPassword(newAdminPw);
-    setNewAdminPw(''); setNewAdminPw2('');
-    setAdminPwMsg('✔ Contraseña de admin actualizada.');
-    setTimeout(() => setAdminPwMsg(''), 3000);
-  };
-
-  const toggleShowPw = (key) => setShowPws(p => ({ ...p, [key]: !p[key] }));
+  const handleMigrate = () => run(async () => {
+    const { results } = await adminAction('migrate');
+    setMigrated(results);
+  }, '✔ Migración terminada.');
 
   const inputStyle = {
     fontFamily: 'var(--font-sans)', fontSize: '0.85rem',
@@ -96,6 +94,9 @@ export default function AdminPanel({ isOpen, onClose }) {
     background: 'var(--kraft-light)', color: 'var(--ink)', outline: 'none',
     width: '100%',
   };
+
+  const labelStyle = { fontFamily: 'var(--font-sans)', fontSize: '0.65rem', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-muted)', marginBottom: '0.25rem' };
+  const sectionTitle = { fontFamily: 'var(--font-sans)', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-muted)', marginBottom: '0.85rem' };
 
   return (
     <div
@@ -152,92 +153,99 @@ export default function AdminPanel({ isOpen, onClose }) {
           </button>
         </div>
 
-        {/* ── Step 1: Admin password gate ── */}
-        {!authenticated ? (
-          <form onSubmit={handleAdminLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
-              Ingresá la contraseña de administrador para continuar:
-            </p>
-            <div style={{ position: 'relative' }}>
-              <input
-                type={showPws['admin'] ? 'text' : 'password'}
-                style={inputStyle}
-                placeholder="Contraseña de admin"
-                value={adminPwInput}
-                onChange={e => { setAdminPwInput(e.target.value); setAuthError(''); }}
-                autoFocus
-              />
-              <button type="button" onClick={() => toggleShowPw('admin')} style={{
-                position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)',
-                background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-faint)',
-              }}>
-                {showPws['admin'] ? <EyeOff size={14}/> : <Eye size={14}/>}
-              </button>
-            </div>
-            {authError && (
-              <div style={{ background: '#FEE2E2', border: '1px solid #FECACA', borderLeft: '4px solid #DC2626', borderRadius: '3px', padding: '0.55rem 0.85rem', fontFamily: 'var(--font-sans)', fontSize: '0.8rem', color: '#991B1B' }}>
-                {authError}
-              </div>
-            )}
-            <button type="submit" className="btn btn-primary" style={{ justifyContent: 'center', padding: '0.65rem' }}>
-              <Shield size={14}/> Acceder al panel
-            </button>
-          </form>
+        {!isAdmin ? (
+          <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: '#991B1B' }}>
+            Necesitás iniciar sesión con una cuenta de administrador.
+          </p>
         ) : (
           <>
+            <button className="btn" onClick={onOpenCreator} style={{ width: '100%', justifyContent: 'center', marginBottom: '1.5rem' }}>
+              <PenLine size={14}/> Escribir o editar notas
+            </button>
+
+            {msg && <div style={{ fontFamily: 'var(--font-sans)', fontSize: '0.8rem', color: msg.startsWith('✔') ? '#15803D' : '#991B1B', textAlign: 'center', marginBottom: '1rem' }}>{msg}</div>}
+
+            {/* ── Migration results (shown once) ── */}
+            {migrated && (
+              <div style={{ marginBottom: '1.5rem', padding: '1rem', background: '#FEF9C3', border: '1px solid #FDE68A', borderLeft: '4px solid #CA8A04', borderRadius: '3px', fontFamily: 'var(--font-sans)', fontSize: '0.8rem' }}>
+                <strong>Contraseñas nuevas — copialas ahora, no se vuelven a mostrar:</strong>
+                {migrated.length === 0 && <div style={{ marginTop: '0.5rem' }}>No había redactores para migrar.</div>}
+                <ul style={{ margin: '0.5rem 0 0', paddingLeft: '1.1rem' }}>
+                  {migrated.map(r => (
+                    <li key={r.username}>
+                      {r.name} — <code>{r.username}</code>: {r.password ? <code>{r.password}</code> : <span style={{ color: '#991B1B' }}>{r.error}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* ── User list ── */}
             <div style={{ marginBottom: '1.5rem' }}>
-              <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-muted)', marginBottom: '0.85rem' }}>
-                Redactores autorizados
-              </h3>
+              <h3 style={sectionTitle}>Redactores autorizados</h3>
+              {loading && <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.8rem', color: 'var(--ink-muted)' }}>Cargando…</p>}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {users.map((u, idx) => (
-                  <div key={idx} style={{
+                  <div key={u.id} style={{
                     background: 'var(--kraft-light)', border: '1px solid var(--cream-border)',
                     borderRadius: '4px', padding: '0.85rem',
-                    borderLeft: '5px solid var(--amber)',
+                    borderLeft: `5px solid ${u.is_admin ? 'var(--amber-dark)' : 'var(--amber)'}`,
                   }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: '0.5rem' }}>
                       <div>
-                        <div style={{ fontFamily: 'var(--font-sans)', fontSize: '0.65rem', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-muted)', marginBottom: '0.25rem' }}>Nombre visible</div>
+                        <div style={labelStyle}>Nombre visible</div>
                         <input style={inputStyle} value={u.name} onChange={e => handleUpdateUser(idx, 'name', e.target.value)} placeholder="Nombre" />
                       </div>
                       <div>
-                        <div style={{ fontFamily: 'var(--font-sans)', fontSize: '0.65rem', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-muted)', marginBottom: '0.25rem' }}>Usuario</div>
-                        <input style={inputStyle} value={u.username} onChange={e => handleUpdateUser(idx, 'username', e.target.value)} placeholder="usuario" />
+                        <div style={labelStyle}>Usuario</div>
+                        <input style={{ ...inputStyle, opacity: 0.7 }} value={u.username} readOnly />
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+                      <label style={{ fontFamily: 'var(--font-sans)', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: u.id === session.id ? 'not-allowed' : 'pointer' }}>
+                        <input type="checkbox" checked={u.is_admin} disabled={u.id === session.id} onChange={e => handleUpdateUser(idx, 'is_admin', e.target.checked)} />
+                        Administrador
+                      </label>
+                      <button className="btn" disabled={busy} onClick={() => handleSaveProfile(u)} style={{ marginLeft: 'auto', fontSize: '0.75rem', padding: '0.35rem 0.7rem' }}>
+                        ✔ Guardar
+                      </button>
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontFamily: 'var(--font-sans)', fontSize: '0.65rem', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-muted)', marginBottom: '0.25rem' }}>Contraseña</div>
-                        <div style={{ position: 'relative' }}>
-                          <input
-                            type={showPws[`pw_${idx}`] ? 'text' : 'password'}
-                            style={{ ...inputStyle, paddingRight: '2.2rem' }}
-                            value={u.password}
-                            onChange={e => handleUpdateUser(idx, 'password', e.target.value)}
-                            placeholder="contraseña"
-                          />
-                          <button type="button" onClick={() => toggleShowPw(`pw_${idx}`)} style={{ position: 'absolute', right: '0.6rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-faint)' }}>
-                            {showPws[`pw_${idx}`] ? <EyeOff size={13}/> : <Eye size={13}/>}
-                          </button>
-                        </div>
+                        <div style={labelStyle}>Nueva contraseña</div>
+                        <input
+                          type="password"
+                          style={inputStyle}
+                          value={pwDrafts[u.id] || ''}
+                          onChange={e => setPwDrafts(p => ({ ...p, [u.id]: e.target.value }))}
+                          placeholder="mínimo 8 caracteres"
+                          autoComplete="new-password"
+                        />
                       </div>
                       <button
-                        onClick={() => handleDeleteUser(idx)}
+                        className="btn"
+                        title="Cambiar contraseña"
+                        disabled={busy || (pwDrafts[u.id] || '').length < 8}
+                        onClick={() => handleSetPassword(u)}
+                        style={{ flexShrink: 0, opacity: (pwDrafts[u.id] || '').length < 8 ? 0.5 : 1 }}
+                      >
+                        <KeyRound size={14}/>
+                      </button>
+                      <button
+                        onClick={() => handleDeleteUser(u)}
                         title="Eliminar redactor"
-                        disabled={users.length <= 1}
+                        disabled={busy || u.id === session.id}
                         style={{
-                          alignSelf: 'flex-end', marginBottom: '1px',
+                          marginBottom: '1px',
                           width: '34px', height: '34px', borderRadius: '3px',
-                          background: users.length <= 1 ? 'var(--kraft)' : '#FEE2E2',
-                          border: `1.5px solid ${users.length <= 1 ? 'var(--cream-border)' : '#FECACA'}`,
-                          display: 'grid', placeItems: 'center', cursor: users.length <= 1 ? 'not-allowed' : 'pointer',
-                          opacity: users.length <= 1 ? 0.4 : 1, flexShrink: 0,
+                          background: u.id === session.id ? 'var(--kraft)' : '#FEE2E2',
+                          border: `1.5px solid ${u.id === session.id ? 'var(--cream-border)' : '#FECACA'}`,
+                          display: 'grid', placeItems: 'center', cursor: u.id === session.id ? 'not-allowed' : 'pointer',
+                          opacity: u.id === session.id ? 0.4 : 1, flexShrink: 0,
                           transition: 'all 0.2s',
                         }}
                       >
-                        <Trash2 size={14} color={users.length <= 1 ? 'var(--ink-faint)' : '#DC2626'} />
+                        <Trash2 size={14} color={u.id === session.id ? 'var(--ink-faint)' : '#DC2626'} />
                       </button>
                     </div>
                   </div>
@@ -247,7 +255,7 @@ export default function AdminPanel({ isOpen, onClose }) {
 
             {/* ── Add new user ── */}
             <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'var(--kraft)', borderRadius: '4px', border: '1px dashed var(--cream-border)' }}>
-              <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-muted)', marginBottom: '0.75rem' }}>
+              <h3 style={{ ...sectionTitle, marginBottom: '0.75rem' }}>
                 <Plus size={12} style={{ display: 'inline', marginRight: '0.3rem' }} />
                 Agregar redactor
               </h3>
@@ -256,44 +264,36 @@ export default function AdminPanel({ isOpen, onClose }) {
                 <input style={inputStyle} placeholder="usuario" value={newUser.username} onChange={e => setNewUser(p => ({ ...p, username: e.target.value }))} />
               </div>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <input style={{ ...inputStyle, flex: 1 }} type="password" placeholder="contraseña" value={newUser.password} onChange={e => setNewUser(p => ({ ...p, password: e.target.value }))} />
+                <input style={{ ...inputStyle, flex: 1 }} type="password" autoComplete="new-password" placeholder="contraseña (mín. 8)" value={newUser.password} onChange={e => setNewUser(p => ({ ...p, password: e.target.value }))} />
                 <button
                   className="btn btn-primary"
                   onClick={handleAddUser}
-                  disabled={!newUser.username || !newUser.password || !newUser.name}
-                  style={{ flexShrink: 0, opacity: (!newUser.username || !newUser.password || !newUser.name) ? 0.5 : 1 }}
+                  disabled={busy || !newUser.username || newUser.password.length < 8 || !newUser.name}
+                  style={{ flexShrink: 0, opacity: (!newUser.username || newUser.password.length < 8 || !newUser.name) ? 0.5 : 1 }}
                 >
                   <Plus size={14}/> Agregar
                 </button>
               </div>
             </div>
 
-            {/* Save users */}
-            <button className="btn btn-primary" onClick={handleSaveUsers} style={{ width: '100%', justifyContent: 'center', marginBottom: '0.5rem' }}>
-              ✔ Guardar cambios de redactores
-            </button>
-            {saveMsg && <div style={{ fontFamily: 'var(--font-sans)', fontSize: '0.8rem', color: saveMsg.startsWith('✔') ? '#15803D' : '#991B1B', textAlign: 'center', marginBottom: '1rem' }}>{saveMsg}</div>}
-
-            {/* ── Change admin password ── */}
+            {/* ── One-time migration from the old "users" table ── */}
             <details style={{ marginTop: '1rem', borderTop: '1px dashed var(--cream-border)', paddingTop: '1rem' }}>
               <summary style={{ fontFamily: 'var(--font-sans)', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <KeyRound size={12}/> Cambiar contraseña de administrador
+                <Users size={12}/> Migrar redactores del sistema viejo
               </summary>
-              <form onSubmit={handleChangeAdminPw} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.85rem' }}>
-                <input type="password" style={inputStyle} placeholder="Nueva contraseña de admin" value={newAdminPw} onChange={e => { setNewAdminPw(e.target.value); setAdminPwMsg(''); }} />
-                <input type="password" style={inputStyle} placeholder="Repetir contraseña" value={newAdminPw2} onChange={e => { setNewAdminPw2(e.target.value); setAdminPwMsg(''); }} />
-                <button type="submit" className="btn" style={{ alignSelf: 'flex-start' }}>
-                  <KeyRound size={14}/> Actualizar contraseña admin
-                </button>
-                {adminPwMsg && <div style={{ fontFamily: 'var(--font-sans)', fontSize: '0.8rem', color: adminPwMsg.startsWith('✔') ? '#15803D' : '#991B1B' }}>{adminPwMsg}</div>}
-              </form>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: '0.8rem', color: 'var(--ink-muted)', margin: '0.75rem 0' }}>
+                Crea las cuentas de los redactores anteriores con contraseñas nuevas al azar. Se hace una sola vez.
+              </p>
+              <button className="btn" disabled={busy} onClick={handleMigrate}>
+                <Users size={14}/> Migrar ahora
+              </button>
             </details>
 
             {/* ── Seed test news ── */}
             <div style={{ marginTop: '1.25rem', borderTop: '1px dashed var(--cream-border)', paddingTop: '1rem' }}>
-              <button 
-                type="button" 
-                className="btn" 
+              <button
+                type="button"
+                className="btn"
                 style={{ width: '100%', justifyContent: 'center', backgroundColor: 'var(--amber-light)', fontFamily: 'var(--font-sans)', fontSize: '0.75rem' }}
                 onClick={async () => {
                   if (window.confirm('¿Quieres restaurar las 5 noticias de prueba por defecto en la base de datos?')) {

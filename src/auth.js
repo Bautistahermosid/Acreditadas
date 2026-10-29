@@ -1,112 +1,85 @@
 import { supabase } from './supabaseClient';
 
-const DEFAULT_USERS = [
-  { username: 'bauti', password: 'acreditadas1', name: 'Bauti Casales' },
-];
+// Supabase Auth trabaja con emails; los redactores entran con su usuario y
+// lo convertimos a un email interno. Debe coincidir con la Edge Function.
+const USER_EMAIL_DOMAIN = 'acreditadas.local';
 
-const DEFAULT_ADMIN_PASSWORD = 'admin2026';
+const toEmail = username => `${username.toLowerCase().trim()}@${USER_EMAIL_DOMAIN}`;
 
-const STORAGE_KEYS = {
-  SESSION:  'acreditadas_session',
-};
-
-// ── Init: no-op since Supabase seeds via SQL ─────────────────
-export function initAuth() {
-  // Configured in Supabase database
-}
-
-// ── Get users from Supabase ──────────────────────────────────
-export async function getUsers() {
+// ── Perfil del usuario logueado → sesión de la app ───────────
+async function loadProfile(authUser) {
+  if (!authUser) return null;
   const { data, error } = await supabase
-    .from('users')
-    .select('*');
-    
-  if (error) {
-    console.error('Error fetching users from Supabase:', error);
-    return DEFAULT_USERS;
-  }
-  return data || DEFAULT_USERS;
-}
-
-// ── Save users to Supabase ───────────────────────────────────
-export async function saveUsers(users) {
-  try {
-    // Fetch current list of users to find deleted ones
-    const { data: dbUsers } = await supabase.from('users').select('username');
-    const dbUsernames = dbUsers ? dbUsers.map(u => u.username) : [];
-    const newUsernames = users.map(u => u.username);
-    
-    // Delete users not present in the new list
-    const toDelete = dbUsernames.filter(uname => !newUsernames.includes(uname));
-    if (toDelete.length > 0) {
-      await supabase.from('users').delete().in('username', toDelete);
-    }
-    
-    // Upsert the current list
-    const { error } = await supabase
-      .from('users')
-      .upsert(users);
-      
-    if (error) console.error('Error saving users to Supabase:', error);
-  } catch (e) {
-    console.error('Error in saveUsers:', e);
-  }
-}
-
-// ── Get admin password from Supabase ─────────────────────────
-export async function getAdminPassword() {
-  const { data, error } = await supabase
-    .from('config')
-    .select('value')
-    .eq('key', 'admin_password')
+    .from('profiles')
+    .select('username, name, is_admin')
+    .eq('id', authUser.id)
     .single();
-    
-  if (error || !data) {
-    console.error('Error fetching admin password from Supabase:', error);
-    return DEFAULT_ADMIN_PASSWORD;
-  }
-  return data.value;
-}
 
-// ── Set admin password in Supabase ───────────────────────────
-export async function setAdminPassword(pw) {
-  const { error } = await supabase
-    .from('config')
-    .update({ value: pw })
-    .eq('key', 'admin_password');
-    
-  if (error) console.error('Error setting admin password in Supabase:', error);
-}
-
-// ── Login: checks Supabase users table ────────────────────────
-export async function login(username, password) {
-  const { data, error } = await supabase
-    .from('users')
-    .select('*')
-    .eq('username', username.toLowerCase().trim())
-    .eq('password', password)
-    .single();
-    
-  if (error || !data) {
-    return null;
-  }
-  
-  const session = { username: data.username, name: data.name, expiresAt: Date.now() + 24 * 60 * 60 * 1000 };
-  localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(session));
-  return data;
+  if (error || !data) return null;
+  return { id: authUser.id, username: data.username, name: data.name, isAdmin: data.is_admin };
 }
 
 // ── Check active session ──────────────────────────────────────
-export function getSession() {
-  try {
-    const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION));
-    if (s && s.expiresAt > Date.now()) return s;
-    localStorage.removeItem(STORAGE_KEYS.SESSION);
+export async function getSession() {
+  const { data: { session } } = await supabase.auth.getSession();
+  return loadProfile(session?.user);
+}
+
+// ── Escuchar logins, logouts y vencimientos de sesión ─────────
+export function onSessionChange(callback) {
+  const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    // Diferido: no se puede consultar Supabase dentro del propio callback
+    setTimeout(async () => callback(await loadProfile(session?.user)), 0);
+  });
+  return () => subscription.unsubscribe();
+}
+
+// ── Login: la contraseña la verifica Supabase, nunca el navegador ──
+export async function login(username, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: toEmail(username),
+    password,
+  });
+  if (error || !data.user) return null;
+
+  const profile = await loadProfile(data.user);
+  if (!profile) {
+    // Cuenta sin perfil = sin permisos de redactor
+    await supabase.auth.signOut();
     return null;
-  } catch { return null; }
+  }
+  return profile;
 }
 
 // ── Logout ────────────────────────────────────────────────────
-export function logout() {
-  localStorage.removeItem(STORAGE_KEYS.SESSION);
+export async function logout() {
+  await supabase.auth.signOut();
+}
+
+// ── Administración (solo admins) ──────────────────────────────
+export async function listUsers() {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, username, name, is_admin')
+    .order('created_at');
+  if (error) throw error;
+  return data;
+}
+
+export async function updateUserProfile(id, fields) {
+  const { error } = await supabase.from('profiles').update(fields).eq('id', id);
+  if (error) throw error;
+}
+
+// Crear, borrar y cambiar contraseñas pasa por la Edge Function "admin-users"
+export async function adminAction(action, payload = {}) {
+  const { data, error } = await supabase.functions.invoke('admin-users', {
+    body: { action, ...payload },
+  });
+  if (error) {
+    let message = error.message;
+    try { message = (await error.context.json()).error || message; } catch { /* respuesta sin JSON */ }
+    throw new Error(message);
+  }
+  return data;
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Lock, User, Eye, EyeOff, Scissors } from 'lucide-react';
-import { login, getAdminPassword } from '../auth';
+import { login } from '../auth';
 
 export default function AuthModal({ isOpen, onClose, onRedactorSuccess, onAdminSuccess }) {
   const [username, setUsername] = useState('');
@@ -17,21 +17,12 @@ export default function AuthModal({ isOpen, onClose, onRedactorSuccess, onAdminS
     setLoading(true);
 
     try {
-      // ── 1. Check admin credentials (username: "admin") ──
-      const adminPw = await getAdminPassword();
-      if (username.trim().toLowerCase() === 'admin' && password === adminPw) {
-        setLoading(false);
-        setUsername(''); setPassword('');
-        onAdminSuccess();
-        return;
-      }
-
-      // ── 2. Check redactor credentials ──
       const user = await login(username, password);
       setLoading(false);
       if (user) {
         setUsername(''); setPassword('');
-        onRedactorSuccess(user);
+        if (user.isAdmin) onAdminSuccess(user);
+        else              onRedactorSuccess(user);
         return;
       }
 

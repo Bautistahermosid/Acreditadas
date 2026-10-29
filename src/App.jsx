@@ -3,7 +3,7 @@ import Header from './components/Header';
 import BentoGrid from './components/BentoGrid';
 import ArticleView from './components/ArticleView';
 import { initialNews } from './data/initialData';
-import { initAuth, getSession, logout } from './auth';
+import { getSession, onSessionChange, logout } from './auth';
 import { supabase } from './supabaseClient';
 
 const CardCreator = lazy(() => import('./components/CardCreator'));
@@ -84,26 +84,20 @@ export default function App() {
 
   const categories = ['Todos', 'Fútbol', 'Básquet', 'Tenis', 'Fórmula 1', 'Rugby', 'Hockey', 'Futsal'];
 
-  // Init auth + restore session
+  // Restore session + follow logins, logouts and expirations
   useEffect(() => {
-    initAuth();
-    setSession(getSession());
+    getSession().then(setSession);
+    return onSessionChange(setSession);
   }, []);
 
-  const handleNewNoteClick = () => {
-    const active = getSession();
-    if (active) { setSession(active); setIsCreatorOpen(true); }
-    else         { setIsAuthOpen(true); }
+  const handleLogoClick = () => {
+    if (!session)              setIsAuthOpen(true);
+    else if (session.isAdmin)  setIsAdminOpen(true);
+    else                       setIsCreatorOpen(true);
   };
 
-  const handleAuthSuccess = () => {
-    setSession(getSession());
-    setIsAuthOpen(false);
-    setIsCreatorOpen(true);
-  };
-
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     setSession(null);
   };
 
@@ -306,11 +300,8 @@ export default function App() {
     setNewsList(updated);
     setSelectedNews(updated.find(item => item.id === news.id));
     
-    // Save to database
-    const { error } = await supabase
-      .from('news')
-      .update({ reads: newReads })
-      .eq('id', news.id);
+    // Save to database (RPC: visitors may only add one read, not edit the note)
+    const { error } = await supabase.rpc('increment_reads', { news_id: news.id });
       
     if (error) console.error('Error incrementing reads in Supabase:', error);
   };
@@ -325,7 +316,7 @@ export default function App() {
       <Header
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
-        onLogoClick={() => setIsAuthOpen(true)}
+        onLogoClick={handleLogoClick}
         onEditClick={() => setIsCreatorOpen(true)}
         session={session}
         onLogout={handleLogout}
@@ -573,11 +564,12 @@ export default function App() {
             isOpen={isAuthOpen}
             onClose={() => setIsAuthOpen(false)}
             onRedactorSuccess={(user) => {
-              setSession(getSession());
+              setSession(user);
               setIsAuthOpen(false);
               setIsCreatorOpen(true);
             }}
-            onAdminSuccess={() => {
+            onAdminSuccess={(user) => {
+              setSession(user);
               setIsAuthOpen(false);
               setIsAdminOpen(true);
             }}
@@ -587,6 +579,8 @@ export default function App() {
           <AdminPanel
             isOpen={isAdminOpen}
             onClose={() => setIsAdminOpen(false)}
+            session={session}
+            onOpenCreator={() => { setIsAdminOpen(false); setIsCreatorOpen(true); }}
           />
         )}
         {isCreatorOpen && (
