@@ -5,6 +5,7 @@ import ArticleView from './components/ArticleView';
 import { initialNews } from './data/initialData';
 import { getSession, onSessionChange, logout } from './auth';
 import { supabase } from './supabaseClient';
+import { toPlainText } from './utils/richContent';
 
 const CardCreator = lazy(() => import('./components/CardCreator'));
 const AuthModal = lazy(() => import('./components/AuthModal'));
@@ -130,7 +131,7 @@ export default function App() {
       item.title.toLowerCase().includes(q) ||
       item.subtitle.toLowerCase().includes(q) ||
       item.author.toLowerCase().includes(q) ||
-      item.content.toLowerCase().includes(q);
+      toPlainText(item.content).toLowerCase().includes(q);
       
     let matchDate = true;
     if (filterDate) {

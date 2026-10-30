@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, Calendar, User, Clock } from 'lucide-react';
+import { sanitizeHtml, toPlainText, countWords, readingMinutes } from '../utils/richContent';
 
 export default function ArticleView({ news, onClose }) {
   const [activeNews, setActiveNews] = useState(null);
@@ -17,9 +18,13 @@ export default function ArticleView({ news, onClose }) {
     }
   }, [news]);
 
+  const content = activeNews?.content || '';
+  const html = useMemo(() => sanitizeHtml(content), [content]);
+  const minutes = useMemo(() => readingMinutes(countWords(toPlainText(content))), [content]);
+
   if (!activeNews) return null;
 
-  const { title, subtitle, category, author, content, date, bgColor, textColor, emoji, image, stickers = [], reads = 0 } = activeNews;
+  const { title, subtitle, category, author, date, bgColor, textColor, emoji, image, stickers = [] } = activeNews;
 
 
   return (
@@ -105,17 +110,13 @@ export default function ArticleView({ news, onClose }) {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                 <Clock size={14} />
-                <span>3 min de lectura</span>
+                <span>{minutes} min de lectura</span>
               </div>
             </div>
             {/* reads count removed */}
           </div>
 
-          <div className="article-content" style={{ fontFamily: 'var(--font-body)' }}>
-            {content.split('\n\n').map((paragraph, index) => (
-              <p key={index} style={{ marginBottom: '1.25rem' }}>{paragraph}</p>
-            ))}
-          </div>
+          <div className="article-content rich-content" dangerouslySetInnerHTML={{ __html: html }} />
         </div>
       </div>
     </div>
