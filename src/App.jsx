@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import Header from './components/Header';
 import BentoGrid from './components/BentoGrid';
 import ArticleView from './components/ArticleView';
+import PaperHero from './components/PaperHero';
 import { initialNews } from './data/initialData';
 import { getSession, onSessionChange, logout } from './auth';
 import { supabase } from './supabaseClient';
@@ -323,16 +324,8 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      {/* ── FULLSCREEN VIDEO HERO ─────────────────── */}
-      <section className="video-hero" aria-label="Intro Acreditadas">
-        <video autoPlay muted loop playsInline preload="none">
-          <source src="/Acreditadas_animacion.mp4" type="video/mp4" />
-        </video>
-        <div className="scroll-cta">
-          <span>Scrollear</span>
-          <div className="scroll-cta-arrow" />
-        </div>
-      </section>
+      {/* ── FULLSCREEN PAPER HERO (3D) ────────────── */}
+      <PaperHero />
 
       {/* ── STICKY HEADER (after video) ──────────── */}
 
