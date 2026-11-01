@@ -435,7 +435,6 @@ export default function App() {
                 { name: 'Carolina Barreyro', bg: '#A7F3D0', text: '#064E3B', link: 'https://www.instagram.com/caroyanel?igsh=MWJhcDN0bDJhMWQ5Nw==' },
                 { name: 'Diego Maldonado', bg: '#FDE68A', text: '#78350F', link: 'https://www.instagram.com/diegodaniel1000?igsh=NzVndXI0Z29kYW9s' },
                 { name: 'Joaquin Yanten', bg: '#D8B4FE', text: '#3B0764', link: 'https://www.instagram.com/joaquinn.y?igsh=MWg4cDhobmN0ZjhtYw==' },
-                { name: 'Joaquin Da Silva', bg: '#BAE6FD', text: '#0C4A6E', link: 'https://www.instagram.com/joaquindasilva23?igsh=cTMyZmh0d2RoN3lo' },
                 { name: 'Thiago Molina', bg: '#FDBA74', text: '#7C2D12', link: '' },
                 { name: 'Bautista Heredia', bg: '#BBF7D0', text: '#14532D', link: '' },
                 { name: 'Dylan Camacho', bg: '#C7D2FE', text: '#312E81', link: '' },
