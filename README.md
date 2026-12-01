@@ -23,7 +23,7 @@
 
 Acreditadas es un medio de noticias deportivas (fútbol, básquet, tenis, Fórmula 1, rugby, hockey y futsal) que se ve como un diario hecho a mano: recortes de papel, tipografías mezcladas y notas que se despliegan como un bollo de papel.
 
-Los lectores navegan y leen sin cuenta. El equipo de redacción entra desde el logo y publica con un editor de bloques propio.
+Los lectores navegan y leen sin cuenta. El equipo de redacción se loguea y publica con un editor de bloques propio.
 
 ## Funcionalidades
 
@@ -57,34 +57,6 @@ El detalle y los pasos de migración están en [`supabase/seguridad/`](supabase/
 | Editor | TipTap 3 |
 | Datos y auth | Supabase (Postgres, Auth, Edge Functions, RLS) |
 | Deploy | Vercel |
-
-## Correrlo localmente
-
-Requisitos: Node.js 20.19+ o 22.12+.
-
-```bash
-git clone https://github.com/Bautistahermosid/Acreditadas.git
-cd Acreditadas
-npm install
-npm run dev
-```
-
-Abrí http://localhost:5173. Por defecto se conecta al Supabase de producción; sin login solo podés leer.
-
-### Usar tu propio Supabase
-
-1. Creá un proyecto en [supabase.com](https://supabase.com).
-2. Reemplazá la URL y la *publishable key* en [`src/supabaseClient.js`](src/supabaseClient.js).
-3. Seguí los pasos de [`supabase/seguridad/README.md`](supabase/seguridad/README.md): políticas RLS, primer admin y Edge Function.
-
-### Scripts
-
-| Comando | Qué hace |
-|---|---|
-| `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Build de producción en `dist/` |
-| `npm run preview` | Sirve el build localmente |
-| `npm run lint` | ESLint |
 
 ## Estructura
 
